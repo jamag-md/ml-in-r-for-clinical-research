@@ -1,18 +1,33 @@
 ---
 title: "Lesson 2 — Logistic regression (classical and machine-learning style)"
 author: "Your Name"
-date: "`r Sys.Date()`"
-output:
-  html_document:
+date: today
+format:
+  html:
     toc: true
-    toc_float: true
-    number_sections: true
+    toc-location: left
+    number-sections: true
     theme: flatly
+    embed-resources: true
+  # A second format from the SAME file: Render > revealjs gives slides, where
+  # each ## heading becomes a slide. R Markdown slides (ioslides, xaringan)
+  # usually lived in a separate file; Quarto builds both from this one.
+  revealjs:
+    output-file: 02_logistic_regression_slides.html
+    slide-level: 2
+    scrollable: true
+    smaller: true
+    theme: simple
+    slide-number: true
+    code-line-numbers: false
+# execute: sets options for every chunk at once (in R Markdown this was
+# knitr::opts_chunk$set() inside a hidden setup chunk).
+execute:
+  echo: true
+  message: false
+  warning: false
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-```
 
 # The concept
 
@@ -70,7 +85,10 @@ The S-shaped curve in Step 2 looks like this. A score of 0 gives a
 probability of 0.5, large positive scores approach 1, and large negative
 scores approach 0:
 
-```{r sigmoid-curve, fig.height=3.5, fig.width=6}
+```{r}
+#| label: sigmoid-curve
+#| fig-height: 3.5
+#| fig-width: 6
 # curve() draws a mathematical function. x is the score; the formula is the logistic function.
 curve(1 / (1 + exp(-x)), from = -6, to = 6,
       xlab = "Score (log-odds)", ylab = "Probability of CAD",
@@ -92,7 +110,8 @@ difference.
 
 # Load the packages and the data
 
-```{r packages}
+```{r}
+#| label: packages
 library(tidyverse)
 library(tidymodels)
 library(gtsummary)
@@ -118,7 +137,8 @@ to do logistic regression.
 `glm()` models the probability of the **second** factor level. Our outcome
 has `"Yes"` first, so to avoid confusion we make a 0/1 version where 1 = CAD.
 
-```{r glm-fit}
+```{r}
+#| label: glm-fit
 heart_glm_data <- heart |>
   mutate(disease_01 = if_else(disease == "Yes", 1, 0)) |>  # 1 = CAD, 0 = no CAD
   select(-disease)                                          # drop the factor version
@@ -138,7 +158,8 @@ nobs(glm_fit)   # number of patients actually used
 Training the model means finding the $\beta$ values of the equation in
 section 1.3. Here they are, written out as the full equation:
 
-```{r glm-equation}
+```{r}
+#| label: glm-equation
 b <- round(coef(glm_fit), 3)            # the fitted β values, rounded to 3 decimals
 
 equation_terms <- paste0(               # build one "± β × variable" piece per predictor
@@ -167,7 +188,8 @@ maximum heart rate changes the score by `r b["max_hr"]`.
 Let's apply the equation to the first patient in the data and check that we
 get the same answer as R.
 
-```{r glm-worked-example}
+```{r}
+#| label: glm-worked-example
 x <- model.matrix(glm_fit)[1, ]   # patient 1 as the model sees it: intercept = 1, categories as 0/1
 
 worked <- tibble(
@@ -201,7 +223,8 @@ equation.
 
 ## Odds-ratio table (publication-ready)
 
-```{r glm-table}
+```{r}
+#| label: glm-table
 tbl_regression(
   glm_fit,
   exponentiate = TRUE   # show odds ratios (exp of the coefficients) instead of log-odds
@@ -243,7 +266,8 @@ and then *applies* the same thing to new data. Doing preprocessing on the full
 dataset before splitting leaks test information into training. That is called
 **data leakage**, and it makes results look too good.
 
-```{r recipe}
+```{r}
+#| label: recipe
 heart_recipe <- recipe(disease ~ ., data = heart_train) |>   # outcome ~ all predictors
   step_impute_median(all_numeric_predictors()) |>  # fill missing numbers with the training median
   step_impute_mode(all_nominal_predictors()) |>    # fill missing categories with the most common one
@@ -257,7 +281,8 @@ heart_recipe
 Want to see what the recipe produces? `prep()` learns the steps from the
 training data and `bake()` applies them:
 
-```{r recipe-peek}
+```{r}
+#| label: recipe-peek
 heart_recipe |>
   prep() |>                 # learn medians, modes, means, SDs from the training data
   bake(new_data = NULL) |>  # apply to the training data itself (NULL = the data it learned from)
@@ -266,7 +291,8 @@ heart_recipe |>
 
 ## Step 2: the model specification
 
-```{r model-spec}
+```{r}
+#| label: model-spec
 logistic_spec <- logistic_reg() |>   # the type of model
   set_engine("glm") |>               # which R function does the computing (glm)
   set_mode("classification")         # predicting a category, not a number
@@ -276,7 +302,8 @@ logistic_spec
 
 ## Step 3: the workflow
 
-```{r workflow}
+```{r}
+#| label: workflow
 logistic_wf <- workflow() |>
   add_recipe(heart_recipe) |>    # the preprocessing
   add_model(logistic_spec)       # the model
@@ -312,7 +339,8 @@ Run 10:[train..................................][TEST]
 | **Sensitivity** | % of CAD patients correctly flagged | Higher is better |
 | **Specificity** | % of non-CAD patients correctly cleared | Higher is better |
 
-```{r cv}
+```{r}
+#| label: cv
 set.seed(2024)   # same seed in every lesson, so every model is tested on identical folds
 heart_folds <- vfold_cv(heart_train, v = 10, strata = disease)
 
@@ -335,7 +363,8 @@ collect_metrics(logistic_cv)   # mean = average across the 10 folds; std_err = i
 the **test set**. This is the number you report as "performance on held-out
 data".
 
-```{r last-fit}
+```{r}
+#| label: last-fit
 logistic_final <- last_fit(
   logistic_wf,
   split   = heart_split,    # the original split: it knows which patients are train and test
@@ -347,7 +376,8 @@ collect_metrics(logistic_final)   # performance on the 76 test patients
 
 ### Predictions for each test patient
 
-```{r predictions}
+```{r}
+#| label: predictions
 logistic_preds <- collect_predictions(logistic_final)
 
 logistic_preds |>
@@ -360,7 +390,10 @@ that probability is 0.5 or higher.
 
 ### Confusion matrix
 
-```{r confusion, fig.height=3, fig.width=4}
+```{r}
+#| label: confusion
+#| fig-height: 3
+#| fig-width: 4
 logistic_preds |>
   conf_mat(truth = disease, estimate = .pred_class) |>  # cross-table of truth vs prediction
   autoplot(type = "heatmap")
@@ -371,7 +404,10 @@ logistic_preds |>
 The ROC curve shows sensitivity vs (1 − specificity) at **every** possible
 threshold. The closer it hugs the top-left corner, the better.
 
-```{r roc, fig.height=4, fig.width=4}
+```{r}
+#| label: roc
+#| fig-height: 4
+#| fig-width: 4
 logistic_preds |>
   roc_curve(truth = disease, .pred_Yes) |>   # compute sensitivity/specificity at all thresholds
   autoplot()
@@ -382,7 +418,8 @@ logistic_preds |>
 0.5 is not sacred. For a screening test you may want **higher sensitivity**,
 accepting more false positives. Look what happens at a threshold of 0.3:
 
-```{r threshold}
+```{r}
+#| label: threshold
 logistic_preds |>
   mutate(
     # new predicted class: "Yes" if probability >= 0.3
@@ -409,7 +446,8 @@ The strength of the penalty (`penalty`, also called lambda) is a
 data directly. We find a good value by **tuning**: try many values and keep
 the one with the best cross-validated AUC.
 
-```{r lasso-spec}
+```{r}
+#| label: lasso-spec
 lasso_spec <- logistic_reg(
   penalty = tune(),   # tune() = "find the best value by cross-validation"
   mixture = 1         # 1 = LASSO, 0 = ridge, between 0 and 1 = elastic net
@@ -431,14 +469,18 @@ lasso_tune <- tune_grid(
 )
 ```
 
-```{r lasso-plot, fig.height=4, fig.width=8}
+```{r}
+#| label: lasso-plot
+#| fig-height: 4
+#| fig-width: 8
 autoplot(lasso_tune)   # performance (y) for each penalty value (x)
 ```
 
 Too little penalty overfits. Too much penalty removes useful predictors and
 performance drops.
 
-```{r lasso-best}
+```{r}
+#| label: lasso-best
 show_best(lasso_tune, metric = "roc_auc", n = 5)    # the 5 best penalty values
 
 best_penalty <- select_best(lasso_tune, metric = "roc_auc")  # the single best one
@@ -453,7 +495,8 @@ best_penalty
 
 ## Final LASSO model
 
-```{r lasso-final}
+```{r}
+#| label: lasso-final
 lasso_final_wf <- finalize_workflow(lasso_wf, best_penalty)  # put the best value into the workflow
 
 lasso_final <- last_fit(lasso_final_wf, split = heart_split, metrics = heart_metrics)
@@ -467,7 +510,10 @@ Note: glmnet models the probability of the **second** outcome level ("No"),
 so its coefficients point the wrong way. We flip the sign so that **positive
 means higher risk of CAD**.
 
-```{r lasso-coefs, fig.height=5, fig.width=7}
+```{r}
+#| label: lasso-coefs
+#| fig-height: 5
+#| fig-width: 7
 lasso_coefs <- lasso_final |>
   extract_fit_parsnip() |>                # get the fitted model out of the results
   tidy() |>                               # turn coefficients into a table
@@ -485,7 +531,8 @@ ggplot(lasso_coefs, aes(x = effect_on_CAD, y = reorder(term, effect_on_CAD))) +
 
 # Save results for the model comparison (Lesson 6)
 
-```{r save}
+```{r}
+#| label: save
 # Test-set predictions, labelled with the model name
 bind_rows(
   collect_predictions(logistic_final) |> mutate(model = "Logistic regression"),
@@ -575,5 +622,5 @@ course. Read their methods sections to see how they reported each step.
 
 # Next
 
-Open **`03_random_forest.Rmd`**.
+Open **`03_random_forest.qmd`**.
 

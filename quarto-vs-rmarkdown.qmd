@@ -1,0 +1,71 @@
+---
+title: "Quarto vs R Markdown: what this course shows"
+toc: true
+---
+
+The lessons were first written in R Markdown (`.Rmd`). This branch converts
+them to Quarto (`.qmd`). For a beginner the two look almost the same: the
+Markdown text and the R code did not change. This page lists what did change,
+and the three Quarto features this course uses to show the difference.
+
+## What changed in every lesson
+
+| | R Markdown (`.Rmd`) | Quarto (`.qmd`) |
+|---|---|---|
+| Report format in the header | `output: html_document` | `format: html` |
+| Options for all chunks | `knitr::opts_chunk$set()` in a hidden setup chunk | `execute:` in the header |
+| Options for one chunk | On the opening line: `{r roc, fig.height=4}` | Inside the chunk: `#| label: roc` and `#| fig-height: 4` |
+| Option names | Dots: `fig.height`, `toc_float` | Dashes: `fig-height`, `toc-location` |
+| Hidden code in the template | `code_folding: hide` | `code-fold: true` |
+| Button in RStudio | Knit | Render (RStudio 2022.07 or later) |
+| Date in the header | `` "`r Sys.Date()`" `` | `today` |
+
+## Feature 1: one file, several formats (Lesson 2 as slides)
+
+[Lesson 2](en/02_logistic_regression.qmd) lists two formats in its header:
+`html` and `revealjs`. The same file renders as a full report and as a
+[slide deck](en/02_logistic_regression_slides.html), where each `##` heading
+becomes a slide. In RStudio, open the Render menu and choose revealjs, or run
+`quarto render en/02_logistic_regression.qmd --to revealjs`.
+
+R Markdown also had slide formats (ioslides, xaringan), but they were
+separate packages and the deck was usually a separate file to keep in step
+with the report.
+
+## Feature 2: the whole course as a website
+
+The `_quarto.yml` file at the top of the repository turns the lessons into
+one website with a menu, search, and English and Spanish sections. Run
+`quarto render` in the repository folder (or Build > Render Website in
+RStudio) and open `_site/index.html`. With R Markdown this needed a separate
+package such as bookdown or blogdown.
+
+The site is built only on your computer. Publishing it, for example to
+GitHub Pages, is a separate step that makes it public.
+
+## Feature 3: chunk options as YAML lines
+
+`#|` lines are easier to read than a long opening line, and the same syntax
+works for Python chunks. They also make the options of each chunk visible
+when you teach: one option per line, with the same names as in the header.
+
+## What did not change
+
+- The R code, the packages and the results.
+- Inline code such as `` `r nrow(heart)` `` inside a sentence.
+- Running chunks one at a time with the green ▶ in RStudio.
+
+## Things to know
+
+- Each lesson keeps `embed-resources: true`, so its HTML report is one
+  self-contained file you can email, as with R Markdown. The site's lesson
+  pages are built the same way, which makes them larger (about 2 MB each).
+- Because `_quarto.yml` sits at the top of the repository, clicking Render on
+  a lesson builds it as a page of the website, in `_site/`.
+- `freeze: auto` in `_quarto.yml` stores each lesson's results in `_freeze/`
+  so the site can be rebuilt without re-running every model. Commit that
+  folder after the first full render.
+
+Sources: [FAQ for R Markdown users](https://quarto.org/docs/faq/rmarkdown),
+[Using R with Quarto](https://quarto.org/docs/computations/r.html),
+[Quarto websites](https://quarto.org/docs/websites/).

@@ -1,19 +1,23 @@
 ---
 title: "Lección 6 — Comparar modelos y reportarlos como un investigador"
 author: "Tu nombre"
-date: "`r Sys.Date()`"
 lang: es
-output:
-  html_document:
+date: today
+format:
+  html:
     toc: true
-    toc_float: true
-    number_sections: true
+    toc-location: left
+    number-sections: true
     theme: flatly
+    embed-resources: true
+# execute: fija las opciones de todos los bloques a la vez (en R Markdown era
+# knitr::opts_chunk$set() dentro de un bloque setup oculto).
+execute:
+  echo: true
+  message: false
+  warning: false
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-```
 
 # Objetivo
 
@@ -39,7 +43,8 @@ correctamente. Eso significa mirar más allá de "qué AUC es el más alto":
 
 # Cargar paquetes y resultados
 
-```{r packages}
+```{r}
+#| label: packages
 library(tidyverse)
 library(tidymodels)
 tidymodels_prefer()
@@ -62,7 +67,8 @@ count(all_preds, model)   # cada modelo debe tener 76 predicciones de prueba
 
 # Rendimiento en validación cruzada (datos de entrenamiento)
 
-```{r cv-table}
+```{r}
+#| label: cv-table
 all_cv |>
   arrange(model) |>                                          # ordena las filas según model_order
   mutate(value = sprintf("%.3f (%.3f)", mean, std_err)) |>  # formato "media (EE)"
@@ -85,7 +91,8 @@ Como todos los modelos se evalúan cada vez con **los mismos** pacientes
 remuestreados (un bootstrap *pareado*), también podemos obtener un IC para la
 **diferencia** entre dos modelos.
 
-```{r bootstrap}
+```{r}
+#| label: bootstrap
 set.seed(2024)
 patient_ids <- unique(all_preds$.row)   # los identificadores de los 76 pacientes de prueba
 
@@ -133,7 +140,8 @@ test_table |>
 
 ## ¿Algún modelo es *realmente* mejor que la regresión logística?
 
-```{r paired-difference}
+```{r}
+#| label: paired-difference
 boot_results |>
   select(boot, model, auc) |>
   pivot_wider(names_from = model, values_from = auc) |>   # una columna por modelo
@@ -161,7 +169,10 @@ ML no superó a la regresión logística en la predicción clínica
 
 # Curvas ROC
 
-```{r roc-all, fig.height=5, fig.width=6}
+```{r}
+#| label: roc-all
+#| fig-height: 5
+#| fig-width: 6
 all_preds |>
   group_by(model) |>                       # una curva por modelo
   roc_curve(truth = disease, .pred_Yes) |>
@@ -181,7 +192,10 @@ predicho y se compara, en cada grupo, el riesgo **predicho promedio** con la
 proporción **observada** con EAC. Un modelo perfecto queda sobre la
 diagonal.
 
-```{r calibration-plot, fig.height=6, fig.width=9}
+```{r}
+#| label: calibration-plot
+#| fig-height: 6
+#| fig-width: 9
 calibration_data <- all_preds |>
   group_by(model) |>
   mutate(risk_group = ntile(.pred_Yes, 5)) |>   # 5 grupos de ~15 pacientes, del riesgo predicho más bajo al más alto
@@ -212,7 +226,8 @@ ggplot(calibration_data, aes(x = predicted, y = observed)) +
 * El **intercepto de calibración** (calibración global) ideal es 0. Indica
   si los riesgos son sistemáticamente demasiado altos o demasiado bajos.
 
-```{r calibration-stats}
+```{r}
+#| label: calibration-stats
 calibration_stats <- function(truth, prob) {
   y  <- as.integer(truth == "Yes")                       # 1 = EAC, 0 = sin EAC
   lp <- qlogis(pmin(pmax(prob, 0.001), 0.999))           # probabilidad a log-odds (evita 0 y 1)
@@ -241,7 +256,10 @@ Un modelo es útil con un umbral si su beneficio neto supera las dos
 estrategias de referencia: **"derivar a todos"** y **"no derivar a nadie"**
 (beneficio neto = 0).
 
-```{r dca, fig.height=5, fig.width=8}
+```{r}
+#| label: dca
+#| fig-height: 5
+#| fig-width: 8
 thresholds <- tibble(threshold = seq(0.05, 0.80, by = 0.01))
 prevalence <- mean(all_preds$disease[all_preds$model == "Logistic regression"] == "Yes")
 
@@ -295,12 +313,13 @@ en otro periodo es el estándar de referencia.
 
 # Reportar: escribir los resultados directamente desde el código
 
-R Markdown puede poner números calculados por tu código **dentro del texto**
+Quarto (igual que R Markdown) puede poner números calculados por tu código **dentro del texto**
 con código en línea: una comilla invertida, la letra r, un espacio, tu código
 y otra comilla invertida. Los números se actualizan automáticamente si cambian
 los datos, así que no hay errores al copiar y pegar.
 
-```{r best-model}
+```{r}
+#| label: best-model
 best <- test_table |> slice_max(auc, n = 1)   # la fila con el AUC de prueba más alto
 ```
 
@@ -329,11 +348,12 @@ dónde están en este curso:
 | Rendimiento: discriminación **y** calibración | Esta lección |
 | Utilidad clínica | Análisis de curvas de decisión (esta lección) |
 | Incertidumbre (IC) | Bootstrap (esta lección) |
-| Disponibilidad del código y del software | `sessionInfo()` más abajo + compartir tu `.Rmd` |
+| Disponibilidad del código y del software | `sessionInfo()` más abajo + compartir tu `.qmd` |
 
 # Información de reproducibilidad
 
-```{r session-info}
+```{r}
+#| label: session-info
 sessionInfo()   # muestra la versión de R y de los paquetes. Inclúyelo siempre en investigación
 ```
 
@@ -348,6 +368,6 @@ sessionInfo()   # muestra la versión de R y de los paquetes. Inclúyelo siempre
 
 # Siguiente
 
-Abre **`07_PLANTILLA_proyecto_de_investigacion.Rmd`**, una plantilla completa
+Abre **`07_PLANTILLA_proyecto_de_investigacion.qmd`**, una plantilla completa
 y reutilizable que aplica todo a un conjunto de datos público **nuevo**.
 Cópiala para tus propios estudios.

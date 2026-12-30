@@ -1,18 +1,22 @@
 ---
 title: "Lesson 3 — Decision trees and random forests"
 author: "Your Name"
-date: "`r Sys.Date()`"
-output:
-  html_document:
+date: today
+format:
+  html:
     toc: true
-    toc_float: true
-    number_sections: true
+    toc-location: left
+    number-sections: true
     theme: flatly
+    embed-resources: true
+# execute: sets options for every chunk at once (in R Markdown this was
+# knitr::opts_chunk$set() inside a hidden setup chunk).
+execute:
+  echo: true
+  message: false
+  warning: false
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-```
 
 # The concept
 
@@ -60,7 +64,8 @@ Averaging many noisy-but-different trees cancels out their errors. That is the
 
 # Load packages and data
 
-```{r packages}
+```{r}
+#| label: packages
 library(tidyverse)
 library(tidymodels)
 tidymodels_prefer()
@@ -81,7 +86,8 @@ Trees split on cut-offs ("is age > 55?"), so they **don't need** dummy
 variables or normalization. The `ranger` package handles categories directly.
 We only fill in missing values.
 
-```{r recipe}
+```{r}
+#| label: recipe
 rf_recipe <- recipe(disease ~ ., data = heart_train) |>
   step_impute_median(all_numeric_predictors()) |>   # fill missing numbers (training median)
   step_impute_mode(all_nominal_predictors())        # fill missing categories (most frequent)
@@ -89,7 +95,10 @@ rf_recipe <- recipe(disease ~ ., data = heart_train) |>
 
 # Warm-up: one decision tree, to see the idea
 
-```{r single-tree, fig.height=6, fig.width=9}
+```{r}
+#| label: single-tree
+#| fig-height: 6
+#| fig-width: 9
 tree_spec <- decision_tree(tree_depth = 3) |>  # limit to 3 levels of questions, to keep it readable
   set_engine("rpart") |>                       # rpart = recursive partitioning (comes with R)
   set_mode("classification")
@@ -113,7 +122,8 @@ Read it from the top: at each split, patients for whom the condition is
 
 ## Model specification with hyperparameters to tune
 
-```{r rf-spec}
+```{r}
+#| label: rf-spec
 rf_spec <- rand_forest(
   mtry  = tune(),     # to be tuned
   min_n = tune(),     # to be tuned
@@ -136,7 +146,8 @@ rf_wf <- workflow() |>
 We try 5 values of `mtry` × 5 values of `min_n` = **25 combinations**. Each
 is evaluated with 10-fold CV, so that is 250 forests. This may take a minute.
 
-```{r rf-tune}
+```{r}
+#| label: rf-tune
 rf_grid <- grid_regular(
   mtry(range = c(1, 10)),    # we have 13 predictors. Try 1 to 10 per split
   min_n(range = c(2, 30)),   # minimum node size from 2 to 30 patients
@@ -153,7 +164,10 @@ rf_tune <- tune_grid(
 )
 ```
 
-```{r rf-tune-plot, fig.height=5, fig.width=9}
+```{r}
+#| label: rf-tune-plot
+#| fig-height: 5
+#| fig-width: 9
 autoplot(rf_tune) +                                       # one line per min_n value. x-axis = mtry
   scale_x_continuous(breaks = sort(unique(rf_grid$mtry))) +   # ticks only at the mtry values we tried
   labs(x = "Variables tried at each split (mtry)",
@@ -164,7 +178,8 @@ The ticks on the x-axis are exactly the `mtry` values in the grid (1, 3, 5,
 7 and 10 variables), so you can read each point straight off the axis.
 
 
-```{r rf-best}
+```{r}
+#| label: rf-best
 show_best(rf_tune, metric = "roc_auc", n = 5)
 best_rf <- select_best(rf_tune, metric = "roc_auc")
 best_rf
@@ -177,7 +192,8 @@ best_rf
 
 ## Final model and test-set evaluation
 
-```{r rf-final}
+```{r}
+#| label: rf-final
 rf_final_wf <- finalize_workflow(rf_wf, best_rf)   # plug in the best mtry and min_n
 
 rf_final <- last_fit(rf_final_wf, split = heart_split, metrics = heart_metrics)
@@ -185,7 +201,10 @@ rf_final <- last_fit(rf_final_wf, split = heart_split, metrics = heart_metrics)
 collect_metrics(rf_final)   # performance on the untouched test set
 ```
 
-```{r rf-roc, fig.height=4, fig.width=4}
+```{r}
+#| label: rf-roc
+#| fig-height: 4
+#| fig-width: 4
 collect_predictions(rf_final) |>
   roc_curve(truth = disease, .pred_Yes) |>
   autoplot()
@@ -198,7 +217,10 @@ shuffle one variable's values at random, which destroys its information, and
 measure how much the prediction accuracy drops. A big drop means an important
 variable.
 
-```{r rf-importance, fig.height=4, fig.width=7}
+```{r}
+#| label: rf-importance
+#| fig-height: 4
+#| fig-width: 7
 rf_importance <- rf_final |>
   extract_fit_engine() |>            # the ranger model inside the workflow
   pluck("variable.importance") |>    # pluck() pulls one element out of a list
@@ -217,7 +239,8 @@ ggplot(rf_importance, aes(x = importance, y = reorder(variable, importance))) +
 
 # Save results for Lesson 6
 
-```{r save}
+```{r}
+#| label: save
 collect_predictions(rf_final) |>
   mutate(model = "Random forest") |>
   select(model, .row, disease, .pred_Yes, .pred_class) |>  # .row = patient ID
@@ -296,4 +319,4 @@ collect_metrics(rf_tune) |>
 
 # Next
 
-Open **`04_xgboost.Rmd`**.
+Open **`04_xgboost.qmd`**.

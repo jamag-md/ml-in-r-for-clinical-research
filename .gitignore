@@ -17,3 +17,7 @@ results/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Quarto build output (the website and its scratch folder)
+/_site/
+/.quarto/

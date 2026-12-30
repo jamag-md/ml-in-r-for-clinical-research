@@ -3,9 +3,9 @@
 Un curso paso a paso para personas **sin experiencia en programación**.
 Aprenderás qué hacen la regresión logística, LASSO, random forest, XGBoost y
 LightGBM, los aplicarás a **datos clínicos públicos reales** y terminarás con
-una **plantilla de R Markdown reutilizable** para tus propios estudios.
+una **plantilla de Quarto reutilizable** para tus propios estudios.
 
-Cada lección es un archivo R Markdown (`.Rmd`) que se abre en RStudio. Cada
+Cada lección es un archivo Quarto (`.qmd`) que se abre en RStudio. Quarto es la versión nueva de R Markdown y viene incluido en RStudio. Cada
 una incluye explicaciones de los conceptos en lenguaje sencillo, código con
 **cada línea comentada**, preguntas para comprobar lo aprendido y ejercicios
 breves.
@@ -20,11 +20,11 @@ breves.
 ## 1. Antes de empezar (una sola vez, ~30 min)
 
 1. Instala **R**: <https://cran.r-project.org> (probado con R 4.6.1; cualquier versión reciente debería funcionar).
-2. Instala **RStudio Desktop**: <https://posit.co/download/rstudio-desktop/>
+2. Instala **RStudio Desktop** 2022.07 o posterior, que incluye Quarto: <https://posit.co/download/rstudio-desktop/>
 3. Haz doble clic en **`curso_ML_en_R.Rproj`**. RStudio se abre *dentro* de
    esta carpeta. **Abre siempre el curso de esta manera** para que las rutas
    de los archivos funcionen.
-4. Abre `00_configuracion_y_bases_de_R.Rmd` y síguelo. Instala los paquetes.
+4. Abre `00_configuracion_y_bases_de_R.qmd` y síguelo. Instala los paquetes.
 
 ---
 
@@ -32,14 +32,14 @@ breves.
 
 | # | Archivo | Qué aprenderás | Tiempo |
 |---|---------|----------------|--------|
-| 0 | `00_configuracion_y_bases_de_R.Rmd` | RStudio, R Markdown, las ~10 ideas de R que necesitas | 1–2 h |
-| 1 | `01_importar_y_explorar_datos.Rmd` | Descargar datos reales de internet, limpiarlos, Tabla 1, gráficos, **división entrenamiento/prueba** | 2 h |
-| 2 | `02_regresion_logistica.Rmd` | Odds ratios frente a predicción, el **flujo de 5 pasos de tidymodels**, validación cruzada, ROC/AUC, umbrales, **LASSO** y ajuste de hiperparámetros | 3 h |
-| 3 | `03_arboles_y_random_forest.Rmd` | Árboles de decisión, random forests, ajuste de `mtry`/`min_n`, importancia por permutación | 2 h |
-| 4 | `04_xgboost.Rmd` | Gradient boosting, hiperparámetros clave, cuadrículas space-filling, **valores SHAP** | 3 h |
-| 5 | `05_lightgbm.Rmd` | LightGBM: boosting por hojas, manejo directo de categorías y datos faltantes | 1–2 h |
-| 6 | `06_comparacion_de_modelos.Rmd` | IC 95% por bootstrap, comparación pareada, **calibración**, **análisis de curvas de decisión**, reporte con TRIPOD+AI | 3 h |
-| 7 | `07_PLANTILLA_proyecto_de_investigacion.Rmd` | Un análisis completo con estructura de artículo sobre un **segundo** conjunto de datos, listo para copiar con tus propios datos | 2 h + |
+| 0 | `00_configuracion_y_bases_de_R.qmd` | RStudio, Quarto, las ~10 ideas de R que necesitas | 1–2 h |
+| 1 | `01_importar_y_explorar_datos.qmd` | Descargar datos reales de internet, limpiarlos, Tabla 1, gráficos, **división entrenamiento/prueba** | 2 h |
+| 2 | `02_regresion_logistica.qmd` | Odds ratios frente a predicción, el **flujo de 5 pasos de tidymodels**, validación cruzada, ROC/AUC, umbrales, **LASSO** y ajuste de hiperparámetros | 3 h |
+| 3 | `03_arboles_y_random_forest.qmd` | Árboles de decisión, random forests, ajuste de `mtry`/`min_n`, importancia por permutación | 2 h |
+| 4 | `04_xgboost.qmd` | Gradient boosting, hiperparámetros clave, cuadrículas space-filling, **valores SHAP** | 3 h |
+| 5 | `05_lightgbm.qmd` | LightGBM: boosting por hojas, manejo directo de categorías y datos faltantes | 1–2 h |
+| 6 | `06_comparacion_de_modelos.qmd` | IC 95% por bootstrap, comparación pareada, **calibración**, **análisis de curvas de decisión**, reporte con TRIPOD+AI | 3 h |
+| 7 | `07_PLANTILLA_proyecto_de_investigacion.qmd` | Un análisis completo con estructura de artículo sobre un **segundo** conjunto de datos, listo para copiar con tus propios datos | 2 h + |
 
 **Haz las lecciones en orden.** La Lección 1 crea `data/`, las Lecciones 2–5
 guardan resultados en `results/` y la Lección 6 los lee.
@@ -64,8 +64,8 @@ guardan resultados en `results/` y la Lección 6 los lee.
    o por escrito.
 5. Haz los ejercicios de **"Pruébalo tú"**. Cambiar el código y ver qué se
    rompe es como se aprende.
-6. Pulsa **Knit** (`Ctrl+Shift+K`) para generar el informe HTML.
-7. Escribe tus propias notas directamente en el texto del `.Rmd`. Es tu
+6. Pulsa **Render** (`Ctrl+Shift+K`) para generar el informe HTML.
+7. Escribe tus propias notas directamente en el texto del `.qmd`. Es tu
    cuaderno de laboratorio.
 
 **Datos usados:**
@@ -90,7 +90,7 @@ El código descarga ambos **directamente de internet**.
    eventos, prefiere la regresión logística o LASSO y espera IC amplios.
    Consulta Riley et al., *BMJ* 2020;368:m441, y el paquete de R
    `pmsampsize`.
-3. Copia `07_PLANTILLA_proyecto_de_investigacion.Rmd` y reemplaza **solo**
+3. Copia `07_PLANTILLA_proyecto_de_investigacion.qmd` y reemplaza **solo**
    los bloques de importación y limpieza de datos. Todo lo demás se adapta
    automáticamente siempre que crees `study_data` con una columna `outcome`
    (`"Yes"`/`"No"`, con `"Yes"` primero).
@@ -179,7 +179,7 @@ Comprueba siempre la **licencia**, la forma de **citar** y los requisitos
 | `could not find function "..."` | Ejecuta el bloque con `library(...)` del principio de la lección |
 | Los resultados difieren un poco de los de un colega | Versiones de paquetes o procesador distintos. `set.seed()` fija el azar, pero no todos los detalles numéricos |
 | Falla la descarga | Revisa la conexión a internet. Tras la Lección 1 hay una copia local en `data/` |
-| Knit falla pero los bloques funcionan | Knit empieza desde una sesión *limpia*: falta en el archivo algo que ejecutaste en la consola |
+| Render falla pero los bloques funcionan | El renderizado empieza desde una sesión *limpia*: falta en el archivo algo que ejecutaste en la consola |
 | El ajuste es lento | Usa `v = 5` particiones y un `size`/`grid` más pequeño mientras aprendes |
 
 ---
@@ -220,7 +220,7 @@ fines educativos.
 
 ## 11. Licencia
 
-* **Código** (el código R de los archivos `.Rmd`): [licencia MIT](../LICENSE).
+* **Código** (el código R de los archivos `.qmd`): [licencia MIT](../LICENSE).
 * **Texto y material docente**: [Creative Commons Atribución 4.0
   (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.es).
 * Los **conjuntos de datos no** se incluyen en este repositorio. El código

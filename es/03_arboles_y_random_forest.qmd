@@ -1,19 +1,23 @@
 ---
 title: "Lección 3 — Árboles de decisión y random forests"
 author: "Tu nombre"
-date: "`r Sys.Date()`"
 lang: es
-output:
-  html_document:
+date: today
+format:
+  html:
     toc: true
-    toc_float: true
-    number_sections: true
+    toc-location: left
+    number-sections: true
     theme: flatly
+    embed-resources: true
+# execute: fija las opciones de todos los bloques a la vez (en R Markdown era
+# knitr::opts_chunk$set() dentro de un bloque setup oculto).
+execute:
+  echo: true
+  message: false
+  warning: false
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-```
 
 # El concepto
 
@@ -63,7 +67,8 @@ compensan. Es la "sabiduría de la multitud".
 
 # Cargar paquetes y datos
 
-```{r packages}
+```{r}
+#| label: packages
 library(tidyverse)
 library(tidymodels)
 tidymodels_prefer()
@@ -84,7 +89,8 @@ Los árboles dividen según puntos de corte ("¿la edad es > 55?"), así que
 **no necesitan** variables dummy ni normalización. El paquete `ranger` maneja
 las categorías directamente. Solo rellenamos los valores faltantes.
 
-```{r recipe}
+```{r}
+#| label: recipe
 rf_recipe <- recipe(disease ~ ., data = heart_train) |>
   step_impute_median(all_numeric_predictors()) |>   # rellena números faltantes (mediana de entrenamiento)
   step_impute_mode(all_nominal_predictors())        # rellena categorías faltantes (la más frecuente)
@@ -92,7 +98,10 @@ rf_recipe <- recipe(disease ~ ., data = heart_train) |>
 
 # Calentamiento: un árbol de decisión, para ver la idea
 
-```{r single-tree, fig.height=6, fig.width=9}
+```{r}
+#| label: single-tree
+#| fig-height: 6
+#| fig-width: 9
 tree_spec <- decision_tree(tree_depth = 3) |>  # limita a 3 niveles de preguntas, para que se pueda leer
   set_engine("rpart") |>                       # rpart = partición recursiva (viene con R)
   set_mode("classification")
@@ -116,7 +125,8 @@ número de pacientes de entrenamiento `Yes/No` que acabaron en ella.
 
 ## Especificación del modelo con hiperparámetros por ajustar
 
-```{r rf-spec}
+```{r}
+#| label: rf-spec
 rf_spec <- rand_forest(
   mtry  = tune(),     # por ajustar
   min_n = tune(),     # por ajustar
@@ -140,7 +150,8 @@ Probamos 5 valores de `mtry` × 5 valores de `min_n` = **25 combinaciones**.
 Cada una se evalúa con validación cruzada de 10 particiones, es decir, 250
 bosques. Puede tardar un minuto.
 
-```{r rf-tune}
+```{r}
+#| label: rf-tune
 rf_grid <- grid_regular(
   mtry(range = c(1, 10)),    # tenemos 13 predictores. Probamos de 1 a 10 por división
   min_n(range = c(2, 30)),   # tamaño mínimo del nodo de 2 a 30 pacientes
@@ -157,7 +168,10 @@ rf_tune <- tune_grid(
 )
 ```
 
-```{r rf-tune-plot, fig.height=5, fig.width=9}
+```{r}
+#| label: rf-tune-plot
+#| fig-height: 5
+#| fig-width: 9
 autoplot(rf_tune) +                                       # una línea por cada valor de min_n. Eje x = mtry
   scale_x_continuous(breaks = sort(unique(rf_grid$mtry))) +   # marcas solo en los valores de mtry probados
   labs(x = "Variables probadas en cada división (mtry)",
@@ -168,7 +182,8 @@ Las marcas del eje x son exactamente los valores de `mtry` de la cuadrícula
 (1, 3, 5, 7 y 10 variables), así que cada punto se lee directamente en el
 eje.
 
-```{r rf-best}
+```{r}
+#| label: rf-best
 show_best(rf_tune, metric = "roc_auc", n = 5)
 best_rf <- select_best(rf_tune, metric = "roc_auc")
 best_rf
@@ -182,7 +197,8 @@ best_rf
 
 ## Modelo final y evaluación con el conjunto de prueba
 
-```{r rf-final}
+```{r}
+#| label: rf-final
 rf_final_wf <- finalize_workflow(rf_wf, best_rf)   # coloca los mejores mtry y min_n
 
 rf_final <- last_fit(rf_final_wf, split = heart_split, metrics = heart_metrics)
@@ -190,7 +206,10 @@ rf_final <- last_fit(rf_final_wf, split = heart_split, metrics = heart_metrics)
 collect_metrics(rf_final)   # rendimiento en el conjunto de prueba, que no se había tocado
 ```
 
-```{r rf-roc, fig.height=4, fig.width=4}
+```{r}
+#| label: rf-roc
+#| fig-height: 4
+#| fig-width: 4
 collect_predictions(rf_final) |>
   roc_curve(truth = disease, .pred_Yes) |>
   autoplot()
@@ -203,7 +222,10 @@ permutación**: se barajan al azar los valores de una variable, lo que
 destruye su información, y se mide cuánto empeora la exactitud de la
 predicción. Una gran caída indica una variable importante.
 
-```{r rf-importance, fig.height=4, fig.width=7}
+```{r}
+#| label: rf-importance
+#| fig-height: 4
+#| fig-width: 7
 rf_importance <- rf_final |>
   extract_fit_engine() |>            # el modelo ranger que está dentro del flujo de trabajo
   pluck("variable.importance") |>    # pluck() extrae un elemento de una lista
@@ -223,7 +245,8 @@ ggplot(rf_importance, aes(x = importance, y = reorder(variable, importance))) +
 
 # Guardar los resultados para la Lección 6
 
-```{r save}
+```{r}
+#| label: save
 collect_predictions(rf_final) |>
   mutate(model = "Random forest") |>
   select(model, .row, disease, .pred_Yes, .pred_class) |>  # .row = identificador del paciente
@@ -307,4 +330,4 @@ collect_metrics(rf_tune) |>
 
 # Siguiente
 
-Abre **`04_xgboost.Rmd`**.
+Abre **`04_xgboost.qmd`**.

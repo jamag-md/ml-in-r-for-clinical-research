@@ -1,18 +1,22 @@
 ---
 title: "Lesson 4 — Gradient boosting with XGBoost"
 author: "Your Name"
-date: "`r Sys.Date()`"
-output:
-  html_document:
+date: today
+format:
+  html:
     toc: true
-    toc_float: true
-    number_sections: true
+    toc-location: left
+    number-sections: true
     theme: flatly
+    embed-resources: true
+# execute: sets options for every chunk at once (in R Markdown this was
+# knitr::opts_chunk$set() inside a hidden setup chunk).
+execute:
+  echo: true
+  message: false
+  warning: false
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-```
 
 # The concept
 
@@ -54,7 +58,8 @@ tune these together with cross-validation.
 
 # Load packages and data
 
-```{r packages}
+```{r}
+#| label: packages
 library(tidyverse)
 library(tidymodels)
 tidymodels_prefer()
@@ -76,7 +81,8 @@ columns**. It **handles missing numeric values by itself**: at every split it
 learns which direction missing values should go. So we only fill in missing
 *categories* (before making dummies) and leave missing numbers as they are.
 
-```{r recipe}
+```{r}
+#| label: recipe
 xgb_recipe <- recipe(disease ~ ., data = heart_train) |>
   step_impute_mode(all_nominal_predictors()) |>   # fill missing categories (e.g. thal)
   step_dummy(all_nominal_predictors())            # categories to 0/1 columns. No scaling needed for trees
@@ -84,7 +90,8 @@ xgb_recipe <- recipe(disease ~ ., data = heart_train) |>
 
 # Model specification with tuning
 
-```{r xgb-spec}
+```{r}
+#| label: xgb-spec
 xgb_spec <- boost_tree(
   trees       = tune(),
   tree_depth  = tune(),
@@ -105,7 +112,8 @@ xgb_wf <- workflow() |>
 The default ranges are very wide, so we narrow them to values that make sense
 for small tabular data.
 
-```{r xgb-params}
+```{r}
+#| label: xgb-params
 xgb_params <- xgb_wf |>
   extract_parameter_set_dials() |>             # the list of parameters marked tune()
   update(                                      # change their search ranges:
@@ -154,7 +162,10 @@ Here are 25 combinations of just two hyperparameters (learning rate and
 minimum node size), chosen in the three ways. The small tick marks along each
 axis (a *rug*) show every distinct value that was tried.
 
-```{r grid-demo, fig.height=3.8, fig.width=10}
+```{r}
+#| label: grid-demo
+#| fig-height: 3.8
+#| fig-width: 10
 # A set of only two hyperparameters, with the same ranges we use for XGBoost
 two_params <- parameters(
   learn_rate(range = c(-3, -0.5)),   # learning rate from 0.001 to 0.32 (log10 scale)
@@ -184,7 +195,8 @@ ggplot(demo_grids, aes(x = learn_rate, y = min_n)) +
 
 Now count how many **different** values of each hyperparameter were tried:
 
-```{r grid-demo-count}
+```{r}
+#| label: grid-demo-count
 demo_grids |>
   group_by(method) |>                              # separately for each method
   summarise(
@@ -202,7 +214,8 @@ evenly. With 4 hyperparameters the advantage is even larger.
 
 ### The real grid: 30 combinations of 4 hyperparameters
 
-```{r xgb-grid}
+```{r}
+#| label: xgb-grid
 set.seed(2024)                         # makes the space-filling layout reproducible
 xgb_grid <- grid_space_filling(
   xgb_params,                          # the 4 hyperparameters and their ranges (chunk above)
@@ -217,7 +230,8 @@ xgb_grid   # one row per candidate model, one column per hyperparameter (first 1
 Each of the 30 candidates is trained and evaluated on all 10 folds: 300 fits
 in total. This is the slow step (about a minute).
 
-```{r xgb-tune}
+```{r}
+#| label: xgb-tune
 xgb_tune <- tune_grid(
   xgb_wf,                    # the workflow: recipe + XGBoost model with tune() placeholders
   resamples = heart_folds,   # the same 10 cross-validation folds used in every lesson
@@ -226,7 +240,10 @@ xgb_tune <- tune_grid(
 )
 ```
 
-```{r xgb-tune-plot, fig.height=6, fig.width=10}
+```{r}
+#| label: xgb-tune-plot
+#| fig-height: 6
+#| fig-width: 10
 autoplot(xgb_tune, metric = "roc_auc")   # one panel per hyperparameter; each dot = one candidate's mean AUC
 ```
 
@@ -237,7 +254,8 @@ hyperparameter, with its average cross-validated AUC on the y-axis. Look for
 Because all 4 hyperparameters vary at once, expect scatter; no single panel
 tells the whole story.
 
-```{r xgb-best}
+```{r}
+#| label: xgb-best
 show_best(xgb_tune, metric = "roc_auc", n = 5)         # the 5 candidates with the highest mean AUC
 best_xgb <- select_best(xgb_tune, metric = "roc_auc")  # keep only the single best combination
 best_xgb                                               # its 4 hyperparameter values (+ an ID, .config)
@@ -256,7 +274,8 @@ the hyperparameters. Now three steps finish the job:
 
 `last_fit()` does steps 2 and 3 in one call.
 
-```{r xgb-final}
+```{r}
+#| label: xgb-final
 xgb_final_wf <- finalize_workflow(   # step 1: fill in the tune() placeholders
   xgb_wf,                            #   the workflow that still contains tune()
   best_xgb                           #   the best combination found by cross-validation
@@ -279,7 +298,10 @@ above: a test AUC a bit lower than the CV AUC is normal (we picked the best of
 30 candidates, which is slightly optimistic, and 76 patients is a small test
 set). A **much** lower test AUC would suggest overfitting.
 
-```{r xgb-roc, fig.height=4, fig.width=4}
+```{r}
+#| label: xgb-roc
+#| fig-height: 4
+#| fig-width: 4
 collect_predictions(xgb_final) |>          # one row per test patient: true status + predicted probability
   roc_curve(truth = disease, .pred_Yes) |> # sensitivity and specificity at every possible threshold
   autoplot()                               # draw the ROC curve
@@ -292,7 +314,10 @@ collect_predictions(xgb_final) |>          # one row per test patient: true stat
 **Gain** = how much a variable improved the predictions, summed over all the
 splits that used it.
 
-```{r xgb-importance, fig.height=5, fig.width=7}
+```{r}
+#| label: xgb-importance
+#| fig-height: 5
+#| fig-width: 7
 xgb_booster <- extract_fit_engine(xgb_final)    # the raw XGBoost model
 
 xgb_importance <- xgboost::xgb.importance(model = xgb_booster)  # package::function() calls a function without library()
@@ -316,7 +341,8 @@ each patient's prediction into contributions from each variable:
 They are widely used in ML papers to open up the "black box". XGBoost
 computes them exactly for tree models.
 
-```{r shap-compute}
+```{r}
+#| label: shap-compute
 # 1. Apply the trained recipe to the test patients, to get the exact columns XGBoost saw
 xgb_fitted_wf <- extract_workflow(xgb_final)           # the trained workflow
 test_x <- xgb_fitted_wf |>
@@ -350,7 +376,10 @@ Each dot is one patient. **Position** shows how much the variable pushed that
 patient's risk up (right) or down (left). **Colour** shows whether the
 patient's value was high (red) or low (blue).
 
-```{r shap-beeswarm, fig.height=6, fig.width=8}
+```{r}
+#| label: shap-beeswarm
+#| fig-height: 6
+#| fig-width: 8
 shap_order <- shap_long |>
   group_by(variable) |>
   summarise(mean_abs = mean(abs(shap))) |>       # average size of the effect
@@ -372,7 +401,10 @@ clinical knowledge, a good sanity check.
 
 ### SHAP dependence plot for one variable
 
-```{r shap-dependence, fig.height=4, fig.width=6}
+```{r}
+#| label: shap-dependence
+#| fig-height: 4
+#| fig-width: 6
 shap_long |>
   filter(variable == "max_hr") |>
   ggplot(aes(x = value, y = shap)) +
@@ -389,7 +421,8 @@ something plain logistic regression assumes away.
 
 # Save results for Lesson 6
 
-```{r save}
+```{r}
+#| label: save
 collect_predictions(xgb_final) |>
   mutate(model = "XGBoost") |>
   select(model, .row, disease, .pred_Yes, .pred_class) |>  # .row = patient ID
@@ -427,4 +460,4 @@ collect_metrics(xgb_tune) |>
 
 # Next
 
-Open **`05_lightgbm.Rmd`**.
+Open **`05_lightgbm.qmd`**.

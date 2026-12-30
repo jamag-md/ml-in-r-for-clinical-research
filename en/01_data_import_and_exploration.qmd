@@ -1,18 +1,22 @@
 ---
 title: "Lesson 1 — Getting real public data, cleaning it, and exploring it"
 author: "Your Name"
-date: "`r Sys.Date()`"
-output:
-  html_document:
+date: today
+format:
+  html:
     toc: true
-    toc_float: true
-    number_sections: true
+    toc-location: left
+    number-sections: true
     theme: flatly
+    embed-resources: true
+# execute: sets options for every chunk at once (in R Markdown this was
+# knitr::opts_chunk$set() inside a hidden setup chunk).
+execute:
+  echo: true
+  message: false
+  warning: false
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-```
 
 # Project intent
 
@@ -42,7 +46,8 @@ that all models are compared on exactly the same patients.
 
 # Load the packages
 
-```{r packages}
+```{r}
+#| label: packages
 library(tidyverse)   # data handling and plots
 library(tidymodels)  # we only need rsample (the data splitting tool) from it today
 library(skimr)       # skim(): a quick overview of every variable
@@ -55,7 +60,8 @@ The file is a plain text file with commas between values (a **CSV**), but it
 has **no header row** (no column names) and uses `?` for missing values. We
 tell R both things.
 
-```{r download}
+```{r}
+#| label: download
 # The web address of the raw data file. We store it as text in an object.
 data_url <- "https://archive.ics.uci.edu/ml/machine-learning-databases/heart-disease/processed.cleveland.data"
 
@@ -111,7 +117,8 @@ Here we turn number codes into labelled **factors**, create the outcome, and
 remove the original `num` column. Leaving `num` in would let the model "cheat",
 because it *is* the answer. This mistake is called **target leakage**.
 
-```{r clean}
+```{r}
+#| label: clean
 heart <- heart_raw |>                 # start from the raw data, AND THEN
   mutate(                             # create or overwrite columns:
 
@@ -150,7 +157,8 @@ glimpse(heart)   # one line per column: its name, type and first values
 Why did we keep a small category in mind? Because we checked the counts.
 `count()` is how you would find this yourself:
 
-```{r check-counts}
+```{r}
+#| label: check-counts
 count(heart_raw, rest_ecg)   # how many patients per original rest_ecg code
 ```
 
@@ -162,13 +170,15 @@ balance.
 
 ## Quick overview
 
-```{r skim}
+```{r}
+#| label: skim
 skim(heart)   # for each variable: type, number missing, mean, sd, percentiles, histogram
 ```
 
 ## Missing values
 
-```{r missing}
+```{r}
+#| label: missing
 # is.na() is TRUE where a value is missing. colSums() adds up the TRUEs per column.
 colSums(is.na(heart))
 ```
@@ -179,7 +189,10 @@ these patients. Instead the models will **impute** (fill in) these values
 
 ## Is the outcome balanced?
 
-```{r outcome-balance, fig.height=3, fig.width=5}
+```{r}
+#| label: outcome-balance
+#| fig-height: 3
+#| fig-width: 5
 heart |>
   count(disease) |>                          # number of patients per outcome
   mutate(percent = round(100 * n / sum(n), 1))  # turn counts into percentages
@@ -199,7 +212,8 @@ glossary in `README.md`).
 
 `tbl_summary()` makes the classic "Table 1" of a clinical paper in one line.
 
-```{r table1}
+```{r}
+#| label: table1
 heart |>
   tbl_summary(
     by = disease,                         # one column per outcome group
@@ -216,7 +230,10 @@ To plot all numeric variables together, we first reshape the data from
 **wide** (one column per variable) to **long** (one row per patient-variable
 pair). `pivot_longer()` does this.
 
-```{r numeric-plots, fig.height=5, fig.width=9}
+```{r}
+#| label: numeric-plots
+#| fig-height: 5
+#| fig-width: 9
 heart |>
   select(where(is.numeric), disease) |>   # keep numeric columns plus the outcome
   pivot_longer(
@@ -236,7 +253,10 @@ predictors.
 
 ## Categorical variables vs the outcome
 
-```{r categorical-plots, fig.height=6, fig.width=9}
+```{r}
+#| label: categorical-plots
+#| fig-height: 6
+#| fig-width: 9
 heart |>
   select(where(is.factor)) |>             # keep only factor (categorical) columns
   pivot_longer(cols = -disease, names_to = "variable", values_to = "category") |>
@@ -263,7 +283,8 @@ the model and test on them at the very end.
 `strata = disease` keeps the same proportion of CAD in both sets
 (**stratified split**).
 
-```{r split}
+```{r}
+#| label: split
 set.seed(2024)   # makes the random split identical every time
 
 heart_split <- initial_split(
@@ -292,7 +313,8 @@ bind_rows(
 `.rds` is R's own file format. It keeps factor levels and the split object
 exactly as they are.
 
-```{r save}
+```{r}
+#| label: save
 saveRDS(heart, "data/heart_clean.rds")        # the clean full dataset
 saveRDS(heart_split, "data/heart_split.rds")  # the split (which patients are train/test)
 ```
@@ -320,4 +342,4 @@ saveRDS(heart_split, "data/heart_split.rds")  # the split (which patients are tr
 
 # Next
 
-Open **`02_logistic_regression.Rmd`**.
+Open **`02_logistic_regression.qmd`**.

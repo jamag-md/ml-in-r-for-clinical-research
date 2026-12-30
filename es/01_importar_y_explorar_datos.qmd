@@ -1,19 +1,23 @@
 ---
 title: "Lección 1 — Obtener datos públicos reales, limpiarlos y explorarlos"
 author: "Tu nombre"
-date: "`r Sys.Date()`"
 lang: es
-output:
-  html_document:
+date: today
+format:
+  html:
     toc: true
-    toc_float: true
-    number_sections: true
+    toc-location: left
+    number-sections: true
     theme: flatly
+    embed-resources: true
+# execute: fija las opciones de todos los bloques a la vez (en R Markdown era
+# knitr::opts_chunk$set() dentro de un bloque setup oculto).
+execute:
+  echo: true
+  message: false
+  warning: false
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-```
 
 # Intención del proyecto
 
@@ -47,7 +51,8 @@ comparen exactamente con los mismos pacientes.
 
 # Cargar los paquetes
 
-```{r packages}
+```{r}
+#| label: packages
 library(tidyverse)   # manejo de datos y gráficos
 library(tidymodels)  # hoy solo necesitamos rsample (la herramienta para dividir datos)
 library(skimr)       # skim(): un resumen rápido de cada variable
@@ -62,7 +67,8 @@ El archivo es un texto con comas entre los valores (un **CSV**), pero **no
 tiene fila de encabezado** (no tiene nombres de columna) y usa `?` para los
 valores que faltan. Le indicamos ambas cosas a R.
 
-```{r download}
+```{r}
+#| label: download
 # La dirección web del archivo de datos. La guardamos como texto en un objeto.
 data_url <- "https://archive.ics.uci.edu/ml/machine-learning-databases/heart-disease/processed.cleveland.data"
 
@@ -125,7 +131,8 @@ llama **fuga del desenlace** (*target leakage*).
 > (por ejemplo, columnas como `sex_Male` en lecciones posteriores) sean
 > idénticos en las dos versiones del curso.
 
-```{r clean}
+```{r}
+#| label: clean
 heart <- heart_raw |>                 # parte de los datos originales, Y DESPUÉS
   mutate(                             # crea o reemplaza columnas:
 
@@ -164,7 +171,8 @@ glimpse(heart)   # una línea por columna: su nombre, tipo y primeros valores
 ¿Por qué nos fijamos en una categoría pequeña? Porque revisamos los
 recuentos. `count()` es la forma de descubrirlo por tu cuenta:
 
-```{r check-counts}
+```{r}
+#| label: check-counts
 count(heart_raw, rest_ecg)   # cuántos pacientes hay con cada código original de rest_ecg
 ```
 
@@ -176,13 +184,15 @@ distribuciones, valores raros y el equilibrio del desenlace.
 
 ## Resumen rápido
 
-```{r skim}
+```{r}
+#| label: skim
 skim(heart)   # para cada variable: tipo, número de faltantes, media, DE, percentiles, histograma
 ```
 
 ## Valores faltantes
 
-```{r missing}
+```{r}
+#| label: missing
 # is.na() es TRUE donde falta un valor. colSums() suma los TRUE de cada columna.
 colSums(is.na(heart))
 ```
@@ -193,7 +203,10 @@ los datos de entrenamiento* (se explica en la Lección 2).
 
 ## ¿Está equilibrado el desenlace?
 
-```{r outcome-balance, fig.height=3, fig.width=5}
+```{r}
+#| label: outcome-balance
+#| fig-height: 3
+#| fig-width: 5
 heart |>
   count(disease) |>                          # número de pacientes por desenlace
   mutate(percent = round(100 * n / sum(n), 1))  # convierte los recuentos en porcentajes
@@ -215,7 +228,8 @@ Alrededor del 46% tiene EAC, así que el desenlace está bastante
 `tbl_summary()` crea en una línea la clásica "Tabla 1" de un artículo
 clínico.
 
-```{r table1}
+```{r}
+#| label: table1
 heart |>
   tbl_summary(
     by = disease,                         # una columna por grupo de desenlace
@@ -232,7 +246,10 @@ Para dibujar todas las variables numéricas juntas, primero transformamos los
 datos de formato **ancho** (una columna por variable) a formato **largo**
 (una fila por cada par paciente–variable). `pivot_longer()` hace esto.
 
-```{r numeric-plots, fig.height=5, fig.width=9}
+```{r}
+#| label: numeric-plots
+#| fig-height: 5
+#| fig-width: 9
 heart |>
   select(where(is.numeric), disease) |>   # conserva las columnas numéricas y el desenlace
   pivot_longer(
@@ -252,7 +269,10 @@ predictores.
 
 ## Variables categóricas frente al desenlace
 
-```{r categorical-plots, fig.height=6, fig.width=9}
+```{r}
+#| label: categorical-plots
+#| fig-height: 6
+#| fig-width: 9
 heart |>
   select(where(is.factor)) |>             # conserva solo las columnas factor (categóricas)
   pivot_longer(cols = -disease, names_to = "variable", values_to = "category") |>
@@ -280,7 +300,8 @@ ocultamos algunos pacientes al modelo y lo evaluamos con ellos al final.
 `strata = disease` mantiene la misma proporción de EAC en ambos conjuntos
 (**división estratificada**).
 
-```{r split}
+```{r}
+#| label: split
 set.seed(2024)   # hace que la división aleatoria sea idéntica cada vez
 
 heart_split <- initial_split(
@@ -309,7 +330,8 @@ bind_rows(
 `.rds` es el formato de archivo propio de R. Conserva exactamente los niveles
 de los factores y el objeto de la división.
 
-```{r save}
+```{r}
+#| label: save
 saveRDS(heart, "data/heart_clean.rds")        # el conjunto de datos limpio completo
 saveRDS(heart_split, "data/heart_split.rds")  # la división (qué pacientes son de entrenamiento/prueba)
 ```
@@ -339,4 +361,4 @@ saveRDS(heart_split, "data/heart_split.rds")  # la división (qué pacientes son
 
 # Siguiente
 
-Abre **`02_regresion_logistica.Rmd`**.
+Abre **`02_regresion_logistica.qmd`**.

@@ -3,9 +3,9 @@
 A step-by-step course for people with **no coding experience**. You will
 learn what logistic regression, LASSO, random forest, XGBoost and LightGBM
 do, apply them to **real public clinical data**, and finish with a
-**reusable R Markdown template** for your own research studies.
+**reusable Quarto template** for your own research studies.
 
-Every lesson is an R Markdown (`.Rmd`) file that you open in RStudio. Each
+Every lesson is a Quarto (`.qmd`) file that you open in RStudio. Quarto is the newer version of R Markdown and comes built into RStudio. Each
 one has plain-language concept explanations, code where **every line is
 commented**, "check your understanding" questions, and small exercises.
 
@@ -14,10 +14,10 @@ commented**, "check your understanding" questions, and small exercises.
 ## 1. Before you start (one time, ~30 min)
 
 1. Install **R**: <https://cran.r-project.org> (tested with R 4.6.1; any recent version should work).
-2. Install **RStudio Desktop**: <https://posit.co/download/rstudio-desktop/>
+2. Install **RStudio Desktop** 2022.07 or later, which includes Quarto: <https://posit.co/download/rstudio-desktop/>
 3. Double-click **`ML_in_R_course.Rproj`**. RStudio opens *inside* this
    folder. **Always open the course this way**, so that file paths work.
-4. Open `00_setup_and_R_basics.Rmd` and follow it. It installs the packages.
+4. Open `00_setup_and_R_basics.qmd` and follow it. It installs the packages.
 
 ---
 
@@ -25,14 +25,14 @@ commented**, "check your understanding" questions, and small exercises.
 
 | # | File | You will learn | Time |
 |---|------|----------------|------|
-| 0 | `00_setup_and_R_basics.Rmd` | RStudio, R Markdown, the ~10 R ideas you need | 1–2 h |
-| 1 | `01_data_import_and_exploration.Rmd` | Download real data from the web, clean it, Table 1, plots, **train/test split** | 2 h |
-| 2 | `02_logistic_regression.Rmd` | Odds ratios vs prediction, the **5-step tidymodels workflow**, cross-validation, ROC/AUC, thresholds, **LASSO** and tuning | 3 h |
-| 3 | `03_random_forest.Rmd` | Decision trees, random forests, tuning `mtry`/`min_n`, permutation importance | 2 h |
-| 4 | `04_xgboost.Rmd` | Gradient boosting, key hyperparameters, space-filling grids, **SHAP values** | 3 h |
-| 5 | `05_lightgbm.Rmd` | LightGBM: leaf-wise boosting, native categorical/missing data | 1–2 h |
-| 6 | `06_model_comparison.Rmd` | Bootstrap 95% CIs, paired comparison, **calibration**, **decision curve analysis**, TRIPOD+AI reporting | 3 h |
-| 7 | `07_research_project_TEMPLATE.Rmd` | A complete paper-style analysis on a **second** dataset, ready to copy for your own data | 2 h + |
+| 0 | `00_setup_and_R_basics.qmd` | RStudio, Quarto, the ~10 R ideas you need | 1–2 h |
+| 1 | `01_data_import_and_exploration.qmd` | Download real data from the web, clean it, Table 1, plots, **train/test split** | 2 h |
+| 2 | `02_logistic_regression.qmd` | Odds ratios vs prediction, the **5-step tidymodels workflow**, cross-validation, ROC/AUC, thresholds, **LASSO** and tuning | 3 h |
+| 3 | `03_random_forest.qmd` | Decision trees, random forests, tuning `mtry`/`min_n`, permutation importance | 2 h |
+| 4 | `04_xgboost.qmd` | Gradient boosting, key hyperparameters, space-filling grids, **SHAP values** | 3 h |
+| 5 | `05_lightgbm.qmd` | LightGBM: leaf-wise boosting, native categorical/missing data | 1–2 h |
+| 6 | `06_model_comparison.qmd` | Bootstrap 95% CIs, paired comparison, **calibration**, **decision curve analysis**, TRIPOD+AI reporting | 3 h |
+| 7 | `07_research_project_TEMPLATE.qmd` | A complete paper-style analysis on a **second** dataset, ready to copy for your own data | 2 h + |
 
 **Run the lessons in order.** Lesson 1 creates `data/`, Lessons 2–5 save
 results in `results/`, and Lesson 6 reads them.
@@ -54,8 +54,8 @@ results in `results/`, and Lesson 6 reads them.
 4. Answer the **"Check your understanding"** questions out loud or in writing.
 5. Do the **"Try it yourself"** exercises. Changing code and seeing what
    breaks is how you learn.
-6. Click **Knit** (`Ctrl+Shift+K`) to produce the HTML report.
-7. Write your own notes directly in the `.Rmd` text. It's your lab notebook.
+6. Click **Render** (`Ctrl+Shift+K`) to produce the HTML report.
+7. Write your own notes directly in the `.qmd` text. It's your lab notebook.
 
 **Data used:**
 
@@ -76,7 +76,7 @@ Both are downloaded **directly from the web** by the code.
    matters more than the number of patients. With fewer than ~100–200 events,
    prefer logistic/LASSO and expect wide CIs. See Riley et al., *BMJ*
    2020;368:m441, and the `pmsampsize` R package.
-3. Copy `07_research_project_TEMPLATE.Rmd` and replace **only** the
+3. Copy `07_research_project_TEMPLATE.qmd` and replace **only** the
    data-import and data-cleaning chunks. Everything else adapts
    automatically as long as you create `study_data` with an `outcome`
    column (`"Yes"`/`"No"`, with `"Yes"` first).
@@ -162,7 +162,7 @@ cite the dataset in your paper.
 | `could not find function "..."` | Run the chunk with `library(...)` at the top of the lesson |
 | Results differ slightly from a colleague's | Different package versions or CPU. `set.seed()` fixes randomness, but not every numeric detail |
 | Download fails | Check your internet connection. After Lesson 1, a local copy is in `data/` |
-| Knit fails but chunks run | Knitting starts from a *clean* session: something you ran in the Console is missing from the file |
+| Render fails but chunks run | Rendering starts from a *clean* session: something you ran in the Console is missing from the file |
 | Tuning is slow | Use `v = 5` folds and a smaller `size`/`grid` while learning |
 
 ---
@@ -201,7 +201,7 @@ educational purposes.
 
 ## 11. License
 
-* **Code** (the R code in the `.Rmd` files): [MIT License](../LICENSE).
+* **Code** (the R code in the `.qmd` files): [MIT License](../LICENSE).
 * **Text and teaching material**: [Creative Commons Attribution 4.0
   (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 * **Datasets** are **not** included in this repository. The code downloads

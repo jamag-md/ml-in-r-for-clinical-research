@@ -2,28 +2,30 @@
 title: "✏️ Machine-learning prediction of malignancy in breast fine-needle aspirates"
 subtitle: "Research project template (worked example: Breast Cancer Wisconsin Diagnostic data)"
 author: "✏️ Your Name, Affiliation"
-date: "`r Sys.Date()`"
-output:
-  html_document:
+date: today
+format:
+  html:
     toc: true
-    toc_float: true
-    number_sections: true
+    toc-location: left
+    number-sections: true
     theme: flatly
-    code_folding: hide
+    embed-resources: true
+    code-fold: true   # hides code behind "Code" buttons, so the report reads like a paper
+# execute: sets options for every chunk at once (in R Markdown this was
+# knitr::opts_chunk$set() inside a hidden setup chunk).
+execute:
+  echo: true
+  message: false
+  warning: false
 ---
 
-```{r setup, include=FALSE}
-# code_folding: hide (in the header) hides code in the HTML report behind
-# "Code" buttons, so the report reads like a paper. Change it to "show" to see all code.
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-```
 
 <!--
 =====================================================================
 HOW TO USE THIS TEMPLATE  (this block is an HTML comment: it never
-appears in the knitted report)
+appears in the rendered report)
 
-1. Save a copy under a new name (File > Save As), e.g. "my_study.Rmd".
+1. Save a copy under a new name (File > Save As), e.g. "my_study.qmd".
 2. Search for the pencil ✏️ symbol. Every place marked ✏️ is something
    you edit. Everything else can usually stay as it is.
 3. The ONLY strict requirement: the "Data preparation" section must create
@@ -32,7 +34,7 @@ appears in the knitted report)
         where "Yes" is the event you want to predict, and
       * the predictor columns ONLY (no IDs, no dates, nothing measured
         after the outcome, nothing that "contains the answer").
-4. Run chunk by chunk first (green ▶). When everything works, Knit.
+4. Run chunk by chunk first (green ▶). When everything works, click Render.
 =====================================================================
 -->
 
@@ -80,7 +82,8 @@ largest values) per image: 30 predictors in total.
 
 ## Data preparation
 
-```{r packages}
+```{r}
+#| label: packages
 library(tidyverse)
 library(tidymodels)
 library(bonsai)
@@ -90,7 +93,8 @@ tidymodels_prefer()
 dir.create("data", showWarnings = FALSE)
 ```
 
-```{r data-import}
+```{r}
+#| label: data-import
 # ✏️ ---- REPLACE THIS CHUNK WITH THE IMPORT OF YOUR OWN DATA -----------------
 # Examples:
 #   my_raw <- read_csv("data/my_file.csv")            # CSV file
@@ -113,14 +117,15 @@ raw_data <- read_csv(data_url, col_names = column_names)
 write_csv(raw_data, "data/wdbc_raw.csv")   # keep a local untouched copy
 ```
 
-```{r data-cleaning}
+```{r}
+#| label: data-cleaning
 # ✏️ ---- ADAPT: build `study_data` with `outcome` (Yes/No) + predictors only ----
 study_data <- raw_data |>
   mutate(outcome = factor(if_else(diagnosis == "M", "Yes", "No"),   # M = malignant = the event
                           levels = c("Yes", "No"))) |>              # "Yes" MUST be the first level
   select(-id, -diagnosis)                                           # drop ID and the original outcome
 
-# Safety checks: these stop the knitting with a clear message if something is wrong
+# Safety checks: these stop the rendering with a clear message if something is wrong
 stopifnot("outcome" %in% names(study_data))
 stopifnot(identical(levels(study_data$outcome), c("Yes", "No")))
 
@@ -148,7 +153,8 @@ plots. 95% CIs were obtained by 1,000 bootstrap resamples of the test set.
 importance for the best model was estimated by permutation on the test set.
 Analyses used R `r getRversion()` and tidymodels. Reporting follows TRIPOD+AI.
 
-```{r split}
+```{r}
+#| label: split
 set.seed(2024)                                                     # ✏️ any number, but report it
 data_split <- initial_split(study_data, prop = 0.75, strata = outcome)
 train_data <- training(data_split)
@@ -170,7 +176,8 @@ There were `r nrow(study_data)` samples, of which
 The development set had `r nrow(train_data)` and the test set
 `r nrow(test_data)` samples.
 
-```{r table1}
+```{r}
+#| label: table1
 # ✏️ choose which variables to show in Table 1 (here: only the 10 "_mean" features)
 study_data |>
   select(outcome, ends_with("_mean")) |>
@@ -180,7 +187,8 @@ study_data |>
   modify_caption("**Table 1. Characteristics by outcome**")
 ```
 
-```{r missing-check}
+```{r}
+#| label: missing-check
 # Number of missing values per variable (only those with any)
 missing_counts <- colSums(is.na(study_data))
 missing_counts[missing_counts > 0]
@@ -188,7 +196,8 @@ missing_counts[missing_counts > 0]
 
 ## Model development
 
-```{r model-specs}
+```{r}
+#| label: model-specs
 # ---- Preprocessing recipes -------------------------------------------------
 # For linear models and XGBoost: impute, dummy-code, remove constant columns, standardize
 recipe_norm <- recipe(outcome ~ ., data = train_data) |>
@@ -249,7 +258,8 @@ model_set <- model_set |>
 model_set   # one row per model ("wflow_id")
 ```
 
-```{r tuning}
+```{r}
+#| label: tuning
 # Tune every model with the same folds. This is the slow step (a few minutes).
 # A model with nothing to tune (plain logistic) is simply cross-validated.
 model_results <- workflow_map(
@@ -263,7 +273,10 @@ model_results <- workflow_map(
 )
 ```
 
-```{r cv-ranking, fig.height=4, fig.width=7}
+```{r}
+#| label: cv-ranking
+#| fig-height: 4
+#| fig-width: 7
 model_labels <- c(norm_logistic = "Logistic regression", norm_lasso = "LASSO logistic",
                   basic_rf = "Random forest", norm_xgb = "XGBoost", basic_lgb = "LightGBM")
 
@@ -278,7 +291,8 @@ autoplot(model_results, rank_metric = "roc_auc", metric = "roc_auc", select_best
 
 ## Performance on the held-out test set
 
-```{r final-fits}
+```{r}
+#| label: final-fits
 # For each model: take its best hyperparameters, refit on all training data, test once
 final_fits <- map(model_results$wflow_id, function(id) {
   best_params <- model_results |>
@@ -306,7 +320,8 @@ test_results |>
   knitr::kable(caption = "Table 3. Test-set performance, estimate (95% bootstrap CI)")
 ```
 
-```{r test-preds}
+```{r}
+#| label: test-preds
 test_preds <- imap(final_fits, function(fit, id) {
   collect_predictions(fit) |> mutate(model = model_labels[id])
 }) |>
@@ -314,7 +329,10 @@ test_preds <- imap(final_fits, function(fit, id) {
   mutate(model = factor(model, levels = unname(model_labels)))   # keep models in a fixed order
 ```
 
-```{r roc-plot, fig.height=5, fig.width=6}
+```{r}
+#| label: roc-plot
+#| fig-height: 5
+#| fig-width: 6
 test_preds |>
   group_by(model) |>
   roc_curve(truth = outcome, .pred_Yes) |>
@@ -322,7 +340,10 @@ test_preds |>
   labs(title = "Figure 1. ROC curves, test set")
 ```
 
-```{r calibration-plot, fig.height=5, fig.width=9}
+```{r}
+#| label: calibration-plot
+#| fig-height: 5
+#| fig-width: 9
 test_preds |>
   group_by(model) |>
   mutate(risk_group = ntile(.pred_Yes, 5)) |>     # ✏️ use 10 groups if your test set is large
@@ -340,7 +361,10 @@ test_preds |>
   theme_minimal()
 ```
 
-```{r dca, fig.height=5, fig.width=8}
+```{r}
+#| label: dca
+#| fig-height: 5
+#| fig-width: 8
 thresholds <- tibble(threshold = seq(0.05, 0.80, by = 0.01))
 prevalence <- mean(test_data$outcome == "Yes")
 
@@ -372,7 +396,10 @@ bind_rows(model_curves, treat_all) |>
 **Permutation importance** works for *any* model: shuffle one predictor and
 measure how much the test AUC drops.
 
-```{r permutation-importance, fig.height=6, fig.width=7}
+```{r}
+#| label: permutation-importance
+#| fig-height: 6
+#| fig-width: 7
 best_id <- test_results |>
   filter(.metric == "roc_auc") |>
   slice_max(.estimate, n = 1, with_ties = FALSE) |>
@@ -410,7 +437,8 @@ importance |>
 
 ## Summary of main result
 
-```{r summary-numbers}
+```{r}
+#| label: summary-numbers
 auc_row <- test_results |>
   filter(.metric == "roc_auc") |>
   slice_max(.estimate, n = 1, with_ties = FALSE)
@@ -441,7 +469,8 @@ logistic regression.
 
 # Reproducibility
 
-```{r session-info}
+```{r}
+#| label: session-info
 sessionInfo()
 ```
 

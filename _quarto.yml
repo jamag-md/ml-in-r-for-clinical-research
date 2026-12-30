@@ -1,0 +1,75 @@
+# Quarto website for the course. "quarto render" (or Render in RStudio's
+# Build pane) builds every lesson into one site in _site/.
+# Nothing here publishes the site: it stays on your computer until you choose
+# to publish it (for example with "quarto publish gh-pages").
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - quarto-vs-rmarkdown.qmd
+    - en/*.qmd
+    - es/*.qmd
+
+execute:
+  # freeze: auto re-runs a lesson's code only when that lesson changes.
+  # The stored results live in _freeze/; commit that folder so the site can be
+  # rebuilt without re-running every model.
+  freeze: auto
+
+website:
+  title: "ML in R for Clinical Research"
+  page-navigation: true
+  search: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - text: "Lessons (English)"
+        menu:
+          - href: en/00_setup_and_R_basics.qmd
+            text: "0. Setup and R basics"
+          - href: en/01_data_import_and_exploration.qmd
+            text: "1. Data import and exploration"
+          - href: en/02_logistic_regression.qmd
+            text: "2. Logistic regression"
+          - href: en/03_random_forest.qmd
+            text: "3. Random forest"
+          - href: en/04_xgboost.qmd
+            text: "4. XGBoost"
+          - href: en/05_lightgbm.qmd
+            text: "5. LightGBM"
+          - href: en/06_model_comparison.qmd
+            text: "6. Model comparison"
+          - href: en/07_research_project_TEMPLATE.qmd
+            text: "7. Research project template"
+      - text: "Lecciones (español)"
+        menu:
+          - href: es/00_configuracion_y_bases_de_R.qmd
+            text: "0. Configuración y bases de R"
+          - href: es/01_importar_y_explorar_datos.qmd
+            text: "1. Importar y explorar datos"
+          - href: es/02_regresion_logistica.qmd
+            text: "2. Regresión logística"
+          - href: es/03_arboles_y_random_forest.qmd
+            text: "3. Árboles y random forest"
+          - href: es/04_xgboost.qmd
+            text: "4. XGBoost"
+          - href: es/05_lightgbm.qmd
+            text: "5. LightGBM"
+          - href: es/06_comparacion_de_modelos.qmd
+            text: "6. Comparación de modelos"
+          - href: es/07_PLANTILLA_proyecto_de_investigacion.qmd
+            text: "7. Plantilla de proyecto"
+      - href: en/02_logistic_regression_slides.html
+        text: Slides (Lesson 2)
+      - href: quarto-vs-rmarkdown.qmd
+        text: Quarto vs R Markdown
+    right:
+      - icon: github
+        href: https://github.com/jamag-md/ml-in-r-for-clinical-research
+
+format:
+  html:
+    theme: flatly
+    toc: true

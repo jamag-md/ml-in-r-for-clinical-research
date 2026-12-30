@@ -1,19 +1,23 @@
 ---
 title: "Lección 2 — Regresión logística (clásica y al estilo machine learning)"
 author: "Tu nombre"
-date: "`r Sys.Date()`"
 lang: es
-output:
-  html_document:
+date: today
+format:
+  html:
     toc: true
-    toc_float: true
-    number_sections: true
+    toc-location: left
+    number-sections: true
     theme: flatly
+    embed-resources: true
+# execute: fija las opciones de todos los bloques a la vez (en R Markdown era
+# knitr::opts_chunk$set() dentro de un bloque setup oculto).
+execute:
+  echo: true
+  message: false
+  warning: false
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-```
 
 # El concepto
 
@@ -72,7 +76,10 @@ Así es la curva en forma de S del Paso 2. Una puntuación de 0 da una
 probabilidad de 0,5; las puntuaciones positivas grandes se acercan a 1 y las
 negativas grandes se acercan a 0:
 
-```{r sigmoid-curve, fig.height=3.5, fig.width=6}
+```{r}
+#| label: sigmoid-curve
+#| fig-height: 3.5
+#| fig-width: 6
 # curve() dibuja una función matemática. x es la puntuación; la fórmula es la función logística.
 curve(1 / (1 + exp(-x)), from = -6, to = 6,
       xlab = "Puntuación (log-odds)", ylab = "Probabilidad de EAC",
@@ -94,7 +101,8 @@ veas la diferencia.
 
 # Cargar los paquetes y los datos
 
-```{r packages}
+```{r}
+#| label: packages
 library(tidyverse)
 library(tidymodels)
 library(gtsummary)
@@ -123,7 +131,8 @@ indica que haga una regresión logística.
 desenlace tiene `"Yes"` primero, así que para evitar confusiones creamos una
 versión 0/1 en la que 1 = EAC.
 
-```{r glm-fit}
+```{r}
+#| label: glm-fit
 heart_glm_data <- heart |>
   mutate(disease_01 = if_else(disease == "Yes", 1, 0)) |>  # 1 = EAC, 0 = sin EAC
   select(-disease)                                          # elimina la versión factor
@@ -143,7 +152,8 @@ nobs(glm_fit)   # número de pacientes realmente usados
 Entrenar el modelo significa encontrar los valores $\beta$ de la ecuación de
 la sección 1.3. Aquí están, escritos como la ecuación completa:
 
-```{r glm-equation}
+```{r}
+#| label: glm-equation
 b <- round(coef(glm_fit), 3)            # los valores β ajustados, redondeados a 3 decimales
 
 equation_terms <- paste0(               # construye una pieza "± β × variable" por cada predictor
@@ -173,7 +183,8 @@ cardíaca máxima cambia la puntuación en `r b["max_hr"]`.
 Apliquemos la ecuación al primer paciente de los datos y comprobemos que
 obtenemos la misma respuesta que R.
 
-```{r glm-worked-example}
+```{r}
+#| label: glm-worked-example
 x <- model.matrix(glm_fit)[1, ]   # el paciente 1 tal como lo ve el modelo: intercepto = 1, categorías como 0/1
 
 worked <- tibble(
@@ -209,7 +220,8 @@ así.
 
 ## Tabla de odds ratios (lista para publicar)
 
-```{r glm-table}
+```{r}
+#| label: glm-table
 tbl_regression(
   glm_fit,
   exponentiate = TRUE   # muestra odds ratios (exp de los coeficientes) en lugar de log-odds
@@ -254,7 +266,8 @@ Preprocesar todo el conjunto antes de dividirlo filtra información del
 conjunto de prueba hacia el entrenamiento. Eso se llama **fuga de datos**
 (*data leakage*) y hace que los resultados parezcan demasiado buenos.
 
-```{r recipe}
+```{r}
+#| label: recipe
 heart_recipe <- recipe(disease ~ ., data = heart_train) |>   # desenlace ~ todos los predictores
   step_impute_median(all_numeric_predictors()) |>  # rellena números faltantes con la mediana de entrenamiento
   step_impute_mode(all_nominal_predictors()) |>    # rellena categorías faltantes con la más frecuente
@@ -268,7 +281,8 @@ heart_recipe
 ¿Quieres ver qué produce la receta? `prep()` aprende los pasos con los datos
 de entrenamiento y `bake()` los aplica:
 
-```{r recipe-peek}
+```{r}
+#| label: recipe-peek
 heart_recipe |>
   prep() |>                 # aprende medianas, modas, medias y DE con los datos de entrenamiento
   bake(new_data = NULL) |>  # los aplica a los propios datos de entrenamiento (NULL = los datos de los que aprendió)
@@ -277,7 +291,8 @@ heart_recipe |>
 
 ## Paso 2: la especificación del modelo
 
-```{r model-spec}
+```{r}
+#| label: model-spec
 logistic_spec <- logistic_reg() |>   # el tipo de modelo
   set_engine("glm") |>               # qué función de R hace el cálculo (glm)
   set_mode("classification")         # predecimos una categoría, no un número
@@ -287,7 +302,8 @@ logistic_spec
 
 ## Paso 3: el flujo de trabajo
 
-```{r workflow}
+```{r}
+#| label: workflow
 logistic_wf <- workflow() |>
   add_recipe(heart_recipe) |>    # el preprocesamiento
   add_model(logistic_spec)       # el modelo
@@ -324,7 +340,8 @@ Ronda 10: [entren...................................][PRUEBA]
 | **Sensibilidad** | % de pacientes con EAC detectados correctamente | Cuanto más alta, mejor |
 | **Especificidad** | % de pacientes sin EAC descartados correctamente | Cuanto más alta, mejor |
 
-```{r cv}
+```{r}
+#| label: cv
 set.seed(2024)   # la misma semilla en todas las lecciones: todos los modelos se evalúan con las mismas particiones
 heart_folds <- vfold_cv(heart_train, v = 10, strata = disease)
 
@@ -347,7 +364,8 @@ collect_metrics(logistic_cv)   # mean = promedio de las 10 particiones; std_err 
 entrenamiento y lo evalúa con el **conjunto de prueba**. Este es el número
 que reportas como "rendimiento en datos reservados".
 
-```{r last-fit}
+```{r}
+#| label: last-fit
 logistic_final <- last_fit(
   logistic_wf,
   split   = heart_split,    # la división original: sabe qué pacientes son de entrenamiento y de prueba
@@ -359,7 +377,8 @@ collect_metrics(logistic_final)   # rendimiento en los 76 pacientes de prueba
 
 ### Predicciones para cada paciente de prueba
 
-```{r predictions}
+```{r}
+#| label: predictions
 logistic_preds <- collect_predictions(logistic_final)
 
 logistic_preds |>
@@ -372,7 +391,10 @@ cuando esa probabilidad es 0,5 o mayor.
 
 ### Matriz de confusión
 
-```{r confusion, fig.height=3, fig.width=4}
+```{r}
+#| label: confusion
+#| fig-height: 3
+#| fig-width: 4
 logistic_preds |>
   conf_mat(truth = disease, estimate = .pred_class) |>  # tabla cruzada de la verdad frente a la predicción
   autoplot(type = "heatmap")
@@ -384,7 +406,10 @@ La curva ROC muestra la sensibilidad frente a (1 − especificidad) para
 **todos** los umbrales posibles. Cuanto más se acerque a la esquina superior
 izquierda, mejor.
 
-```{r roc, fig.height=4, fig.width=4}
+```{r}
+#| label: roc
+#| fig-height: 4
+#| fig-width: 4
 logistic_preds |>
   roc_curve(truth = disease, .pred_Yes) |>   # calcula sensibilidad/especificidad para todos los umbrales
   autoplot()
@@ -396,7 +421,8 @@ logistic_preds |>
 sensibilidad**, aceptando más falsos positivos. Mira qué ocurre con un umbral
 de 0,3:
 
-```{r threshold}
+```{r}
+#| label: threshold
 logistic_preds |>
   mutate(
     # nueva clase predicha: "Yes" si la probabilidad es >= 0,3
@@ -425,7 +451,8 @@ directamente de los datos. Encontramos un buen valor **ajustándolo** (*tuning*)
 probamos muchos valores y nos quedamos con el de mejor AUC en validación
 cruzada.
 
-```{r lasso-spec}
+```{r}
+#| label: lasso-spec
 lasso_spec <- logistic_reg(
   penalty = tune(),   # tune() = "encuentra el mejor valor con validación cruzada"
   mixture = 1         # 1 = LASSO, 0 = ridge, entre 0 y 1 = elastic net
@@ -447,14 +474,18 @@ lasso_tune <- tune_grid(
 )
 ```
 
-```{r lasso-plot, fig.height=4, fig.width=8}
+```{r}
+#| label: lasso-plot
+#| fig-height: 4
+#| fig-width: 8
 autoplot(lasso_tune)   # rendimiento (y) para cada valor de penalización (x)
 ```
 
 Muy poca penalización sobreajusta. Demasiada penalización elimina
 predictores útiles y el rendimiento cae.
 
-```{r lasso-best}
+```{r}
+#| label: lasso-best
 show_best(lasso_tune, metric = "roc_auc", n = 5)    # los 5 mejores valores de penalización
 
 best_penalty <- select_best(lasso_tune, metric = "roc_auc")  # el mejor de todos
@@ -469,7 +500,8 @@ best_penalty
 
 ## Modelo LASSO final
 
-```{r lasso-final}
+```{r}
+#| label: lasso-final
 lasso_final_wf <- finalize_workflow(lasso_wf, best_penalty)  # pone el mejor valor en el flujo de trabajo
 
 lasso_final <- last_fit(lasso_final_wf, split = heart_split, metrics = heart_metrics)
@@ -483,7 +515,10 @@ Nota: glmnet modela la probabilidad del **segundo** nivel del desenlace
 ("No"), así que sus coeficientes apuntan en sentido contrario. Cambiamos el
 signo para que **positivo signifique mayor riesgo de EAC**.
 
-```{r lasso-coefs, fig.height=5, fig.width=7}
+```{r}
+#| label: lasso-coefs
+#| fig-height: 5
+#| fig-width: 7
 lasso_coefs <- lasso_final |>
   extract_fit_parsnip() |>                # saca el modelo ajustado de los resultados
   tidy() |>                               # convierte los coeficientes en una tabla
@@ -501,7 +536,8 @@ ggplot(lasso_coefs, aes(x = effect_on_CAD, y = reorder(term, effect_on_CAD))) +
 
 # Guardar los resultados para la comparación de modelos (Lección 6)
 
-```{r save}
+```{r}
+#| label: save
 # Predicciones en el conjunto de prueba, etiquetadas con el nombre del modelo
 bind_rows(
   collect_predictions(logistic_final) |> mutate(model = "Logistic regression"),
@@ -597,4 +633,4 @@ cómo reportaron cada paso.
 
 # Siguiente
 
-Abre **`03_arboles_y_random_forest.Rmd`**.
+Abre **`03_arboles_y_random_forest.qmd`**.

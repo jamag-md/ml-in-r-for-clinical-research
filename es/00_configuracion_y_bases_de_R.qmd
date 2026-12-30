@@ -1,21 +1,23 @@
 ---
 title: "Lección 0 — Configuración y lo básico de R que necesitas"
 author: "Tu nombre"
-date: "`r Sys.Date()`"
 lang: es
-output:
-  html_document:
+date: today
+format:
+  html:
     toc: true
-    toc_float: true
-    number_sections: true
+    toc-location: left
+    number-sections: true
     theme: flatly
+    embed-resources: true
+# execute: fija las opciones de todos los bloques a la vez (en R Markdown era
+# knitr::opts_chunk$set() dentro de un bloque setup oculto).
+execute:
+  echo: true
+  message: false
+  warning: false
 ---
 
-```{r setup, include=FALSE}
-# Este bloque oculto define opciones para todo el documento.
-# echo = TRUE significa "mostrar el código en el informe final".
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-```
 
 # Para qué sirve esta lección
 
@@ -24,7 +26,7 @@ necesitas tres cosas:
 
 1. **Las herramientas instaladas** (R, RStudio y algunos *paquetes*
    complementarios).
-2. **Saber cómo funciona un archivo R Markdown**, porque cada lección es uno.
+2. **Saber cómo funciona un archivo Quarto**, porque cada lección es uno.
 3. **Unas 10 ideas de R** que verás en todas las lecciones. **No** necesitas
    convertirte en programador. Necesitas poder *leer* código y modificarlo.
 
@@ -47,7 +49,7 @@ Al abrir RStudio verás cuatro paneles:
 
 | Panel | Posición habitual | Para qué sirve |
 |-------|-------------------|----------------|
-| **Source / editor** | arriba a la izquierda | Donde está abierto este archivo `.Rmd`. Aquí escribes y editas. |
+| **Source / editor** | arriba a la izquierda | Donde está abierto este archivo `.qmd`. Aquí escribes y editas. |
 | **Console** (consola) | abajo a la izquierda | Donde se ejecuta realmente el código. Aquí aparecen resultados y errores. |
 | **Environment** (entorno) | arriba a la derecha | Lista los objetos (datos, modelos) que hay en memoria. |
 | **Files / Plots / Help** | abajo a la derecha | Tus carpetas, tus gráficos y las páginas de ayuda. |
@@ -62,16 +64,22 @@ abre *dentro* de la carpeta del curso y las rutas como
 `data/heart_clean.rds` siempre funcionan. **Abre siempre el curso de esta
 manera.**
 
-## Cómo funciona un archivo R Markdown (`.Rmd`)
+## Cómo funciona un archivo Quarto (`.qmd`)
 
-Un archivo `.Rmd` combina tres cosas:
+Cada lección es un documento **Quarto**. Quarto es la versión nueva de
+R Markdown, hecha por la misma empresa (Posit). Viene incluido en RStudio
+2022.07 y posteriores, así que no hay que instalar nada más. Un archivo
+`.qmd` combina tres cosas:
 
 1. **El encabezado** (la parte entre las líneas `---` del principio): título,
-   autor y formato de salida.
+   autor y `format: html`, el tipo de informe que se genera. Las líneas
+   `execute:` del encabezado fijan las opciones de todos los bloques a la vez.
 2. **Texto normal**, como este párrafo. Aquí escribes la intención del
    proyecto, los métodos y la interpretación, como en un artículo.
 3. **Bloques de código** (*chunks*), los recuadros grises que empiezan con
-   ```` ```{r} ````. Solo estos se ejecutan como código R.
+   ```` ```{r} ````. Solo estos se ejecutan como código R. Las opciones de un
+   bloque van en sus primeras líneas, cada una empezando con `#|`, por
+   ejemplo `#| fig-height: 4`.
 
 Atajos de teclado que usarás constantemente:
 
@@ -80,12 +88,17 @@ Atajos de teclado que usarás constantemente:
 | Ejecutar la línea actual o la selección | `Ctrl + Enter` | "Run" |
 | Ejecutar todo el bloque | `Ctrl + Shift + Enter` | ▶ verde del bloque |
 | Ejecutar todos los bloques anteriores | `Ctrl + Alt + P` | ▼ gris del bloque |
-| **Knit** (generar el informe HTML completo) | `Ctrl + Shift + K` | "Knit" (ovillo de lana) |
+| **Render** (generar el informe HTML completo) | `Ctrl + Shift + K` | "Render" (flecha azul) |
 | Insertar un bloque nuevo | `Ctrl + Alt + I` | botón "+C" |
 
 > **Cómo aprender con estos archivos:** ejecuta los bloques **de uno en uno**
 > con el ▶ verde, lee el resultado y solo entonces sigue. Al terminar, pulsa
-> **Knit** para obtener un informe HTML limpio con todo.
+> **Render** para obtener un informe HTML limpio con todo.
+
+> **¿Vienes de R Markdown?** El texto y el código R son los mismos. Lo que
+> cambia: `output: html_document` pasa a ser `format: html`, las opciones de
+> un bloque pasan de `{r echo=FALSE}` a una línea `#| echo: false` dentro del
+> bloque, y el botón Knit ahora se llama Render.
 
 # Instalar los paquetes (solo una vez)
 
@@ -94,11 +107,13 @@ paquete se instala **una vez** con `install.packages()` y se *carga* **en cada
 sesión** con `library()`. Es como instalar una aplicación en el teléfono una
 vez y abrirla cada vez que la necesitas.
 
-El bloque siguiente tiene `eval=FALSE`, así que **no** se ejecuta al hacer
-Knit. Ejecútalo **a mano una vez**: pon el cursor dentro del bloque y pulsa
+El bloque siguiente tiene `#| eval: false`, así que **no** se ejecuta al
+pulsar Render. Ejecútalo **a mano una vez**: pon el cursor dentro del bloque y pulsa
 `Ctrl + Shift + Enter`. Puede tardar 5–10 minutos.
 
-```{r install-packages, eval=FALSE}
+```{r}
+#| label: install-packages
+#| eval: false
 # c() significa "combinar". Crea una lista de nombres de paquetes (el texto va entre comillas).
 packages_needed <- c(
   "tidyverse",   # manejo de datos (dplyr) y gráficos (ggplot2)
@@ -126,7 +141,8 @@ Comprueba que todo se carga. Si una línea da un error como
 `there is no package called 'xxx'` ("no hay ningún paquete llamado 'xxx'"),
 ejecuta `install.packages("xxx")` en la consola.
 
-```{r load-check}
+```{r}
+#| label: load-check
 library(tidyverse)   # carga ggplot2, dplyr, readr, tidyr y otros
 library(tidymodels)  # carga rsample, recipes, parsnip, tune, yardstick y otros
 library(bonsai)      # hace que LightGBM esté disponible dentro de tidymodels
@@ -147,7 +163,8 @@ R.version.string
 `<-` significa "guarda el resultado de la derecha con el nombre de la
 izquierda". Ese nombre aparece entonces en el panel **Environment**.
 
-```{r objects}
+```{r}
+#| label: objects
 age <- 63            # guarda el número 63 con el nombre "age" (edad)
 age                  # escribir solo un nombre muestra su valor
 age_in_months <- age * 12   # hace cálculos con él y guarda el resultado
@@ -156,7 +173,8 @@ age_in_months
 
 ## Vectores: muchos valores en un solo objeto
 
-```{r vectors}
+```{r}
+#| label: vectors
 # c() combina valores en un "vector" (una columna de valores del mismo tipo)
 cholesterol <- c(233, 286, 229, 250, 204)
 
@@ -171,7 +189,8 @@ Una función se escribe `nombre(argumento1 = valor, argumento2 = valor)`. Para
 leer la página de ayuda de cualquier función, escribe `?` y el nombre en la
 consola, por ejemplo `?mean`.
 
-```{r functions}
+```{r}
+#| label: functions
 # round() recibe un número y cuántos decimales conservar.
 round(3.14159, digits = 2)
 
@@ -184,7 +203,8 @@ round(3.14159, 2)
 Un **data frame** es una tabla: las filas son pacientes (observaciones) y las
 columnas son variables. La versión de tidyverse se llama **tibble**.
 
-```{r dataframes}
+```{r}
+#| label: dataframes
 # tibble() crea una tabla pequeña. Cada argumento se convierte en una columna.
 patients <- tibble(
   id      = 1:4,                          # 1:4 significa 1, 2, 3, 4
@@ -204,7 +224,8 @@ Un **factor** es la forma en que R guarda una variable categórica (por
 ejemplo, sexo, o enfermedad sí/no). Las funciones de ML necesitan que los
 desenlaces categóricos estén guardados como factores.
 
-```{r factors}
+```{r}
+#| label: factors
 patients$disease <- factor(patients$disease, levels = c("Yes", "No"))
 levels(patients$disease)  # las categorías, en el orden fijado
 ```
@@ -218,7 +239,8 @@ levels(patients$disease)  # las categorías, en el orden fijado
 El *pipe* (tubería) pasa el resultado de su izquierda a la función de su
 derecha. Léelo en voz alta como **"y después"**.
 
-```{r pipe}
+```{r}
+#| label: pipe
 patients |>                      # toma la tabla de pacientes, Y DESPUÉS
   filter(age > 40) |>            # conserva solo las filas con edad mayor de 40, Y DESPUÉS
   select(id, age, disease)       # conserva solo estas tres columnas
@@ -239,7 +261,10 @@ Los principales **verbos de dplyr** (todos se usan en las lecciones):
 
 `ggplot()` construye un gráfico por capas unidas con `+` (no con `|>`).
 
-```{r ggplot-demo, fig.height=3, fig.width=5}
+```{r}
+#| label: ggplot-demo
+#| fig-height: 3
+#| fig-width: 5
 ggplot(patients, aes(x = disease, y = age)) +  # los datos y qué columnas van en cada eje
   geom_point(size = 3) +                        # dibuja puntos
   labs(title = "Edad según la enfermedad")      # añade un título
@@ -252,7 +277,8 @@ El ML usa el azar (divisiones aleatorias de los datos, árboles aleatorios).
 cada vez que ejecutas el código**, algo imprescindible en la investigación
 reproducible.
 
-```{r seed}
+```{r}
+#| label: seed
 set.seed(123)
 sample(1:10, 3)   # elige 3 números al azar entre 1 y 10
 set.seed(123)
@@ -279,4 +305,4 @@ sample(1:10, 3)   # misma semilla, así que exactamente los mismos 3 números
 
 # Siguiente
 
-Abre **`01_importar_y_explorar_datos.Rmd`**.
+Abre **`01_importar_y_explorar_datos.qmd`**.

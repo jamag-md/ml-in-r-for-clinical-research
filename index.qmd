@@ -1,0 +1,31 @@
+---
+title: "Machine Learning in R for Clinical Research"
+subtitle: "A self-guided course for clinicians with no coding experience"
+toc: false
+---
+
+This site holds the same course as the repository, built with
+[Quarto](https://quarto.org). Every page here comes from one `.qmd` lesson
+file: the text, the R code and its results live in the same document.
+
+## How to use it
+
+1. Install R and RStudio Desktop 2022.07 or later. Quarto comes with RStudio.
+2. Open `en/ML_in_R_course.Rproj` (or `es/curso_ML_en_R.Rproj`) in RStudio.
+3. Open Lesson 0 and run it chunk by chunk, then click **Render**.
+
+## The lessons
+
+| # | English | Español |
+|---|---------|---------|
+| 0 | [Setup and R basics](en/00_setup_and_R_basics.qmd) | [Configuración y bases de R](es/00_configuracion_y_bases_de_R.qmd) |
+| 1 | [Data import and exploration](en/01_data_import_and_exploration.qmd) | [Importar y explorar datos](es/01_importar_y_explorar_datos.qmd) |
+| 2 | [Logistic regression](en/02_logistic_regression.qmd) ([as slides](en/02_logistic_regression_slides.html)) | [Regresión logística](es/02_regresion_logistica.qmd) |
+| 3 | [Random forest](en/03_random_forest.qmd) | [Árboles y random forest](es/03_arboles_y_random_forest.qmd) |
+| 4 | [XGBoost](en/04_xgboost.qmd) | [XGBoost](es/04_xgboost.qmd) |
+| 5 | [LightGBM](en/05_lightgbm.qmd) | [LightGBM](es/05_lightgbm.qmd) |
+| 6 | [Model comparison](en/06_model_comparison.qmd) | [Comparación de modelos](es/06_comparacion_de_modelos.qmd) |
+| 7 | [Research project template](en/07_research_project_TEMPLATE.qmd) | [Plantilla de proyecto](es/07_PLANTILLA_proyecto_de_investigacion.qmd) |
+
+New to Quarto? See [Quarto vs R Markdown](quarto-vs-rmarkdown.qmd) for what
+changed and what this course uses.

@@ -2,29 +2,31 @@
 title: "✏️ Predicción de malignidad en punciones con aguja fina de mama mediante machine learning"
 subtitle: "Plantilla de proyecto de investigación (ejemplo resuelto: datos Breast Cancer Wisconsin Diagnostic)"
 author: "✏️ Tu nombre, institución"
-date: "`r Sys.Date()`"
 lang: es
-output:
-  html_document:
+date: today
+format:
+  html:
     toc: true
-    toc_float: true
-    number_sections: true
+    toc-location: left
+    number-sections: true
     theme: flatly
-    code_folding: hide
+    embed-resources: true
+    code-fold: true   # oculta el código tras botones "Code", para que el informe se lea como un artículo
+# execute: fija las opciones de todos los bloques a la vez (en R Markdown era
+# knitr::opts_chunk$set() dentro de un bloque setup oculto).
+execute:
+  echo: true
+  message: false
+  warning: false
 ---
 
-```{r setup, include=FALSE}
-# code_folding: hide (en el encabezado) oculta el código del informe HTML tras
-# botones "Code", para que el informe se lea como un artículo. Cámbialo a "show" para ver todo el código.
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-```
 
 <!--
 =====================================================================
 CÓMO USAR ESTA PLANTILLA  (este bloque es un comentario HTML: nunca
 aparece en el informe generado)
 
-1. Guarda una copia con otro nombre (File > Save As), p. ej. "mi_estudio.Rmd".
+1. Guarda una copia con otro nombre (File > Save As), p. ej. "mi_estudio.qmd".
 2. Busca el símbolo del lápiz ✏️. Cada lugar marcado con ✏️ es algo que
    debes editar. Lo demás normalmente puede quedarse como está.
 3. El ÚNICO requisito estricto: la sección "Preparación de los datos" debe
@@ -33,7 +35,7 @@ aparece en el informe generado)
         donde "Yes" es el evento que quieres predecir, y
       * SOLO las columnas predictoras (sin identificadores, sin fechas, nada
         medido después del desenlace, nada que "contenga la respuesta").
-4. Primero ejecuta bloque a bloque (▶ verde). Cuando todo funcione, haz Knit.
+4. Primero ejecuta bloque a bloque (▶ verde). Cuando todo funcione, pulsa Render.
 =====================================================================
 -->
 
@@ -83,7 +85,8 @@ los 3 valores más grandes) por imagen: 30 predictores en total.
 
 ## Preparación de los datos
 
-```{r packages}
+```{r}
+#| label: packages
 library(tidyverse)
 library(tidymodels)
 library(bonsai)
@@ -94,7 +97,8 @@ theme_gtsummary_language("es")   # las tablas de gtsummary, en español
 dir.create("data", showWarnings = FALSE)
 ```
 
-```{r data-import}
+```{r}
+#| label: data-import
 # ✏️ ---- REEMPLAZA ESTE BLOQUE POR LA IMPORTACIÓN DE TUS PROPIOS DATOS --------
 # Ejemplos:
 #   my_raw <- read_csv("data/mi_archivo.csv")            # archivo CSV
@@ -117,14 +121,15 @@ raw_data <- read_csv(data_url, col_names = column_names)
 write_csv(raw_data, "data/wdbc_raw.csv")   # guarda una copia local sin modificar
 ```
 
-```{r data-cleaning}
+```{r}
+#| label: data-cleaning
 # ✏️ ---- ADAPTA: crea `study_data` con `outcome` (Yes/No) + solo los predictores ----
 study_data <- raw_data |>
   mutate(outcome = factor(if_else(diagnosis == "M", "Yes", "No"),   # M = maligno = el evento
                           levels = c("Yes", "No"))) |>              # "Yes" DEBE ser el primer nivel
   select(-id, -diagnosis)                                           # elimina el ID y el desenlace original
 
-# Comprobaciones de seguridad: detienen el Knit con un mensaje claro si algo está mal
+# Comprobaciones de seguridad: detienen el renderizado con un mensaje claro si algo está mal
 stopifnot("outcome" %in% names(study_data))
 stopifnot(identical(levels(study_data$outcome), c("Yes", "No")))
 
@@ -155,7 +160,8 @@ importancia de las características del mejor modelo se estimó por permutación
 en el conjunto de prueba. Los análisis se hicieron con R `r getRversion()` y
 tidymodels. El reporte sigue TRIPOD+AI.
 
-```{r split}
+```{r}
+#| label: split
 set.seed(2024)                                                     # ✏️ cualquier número, pero repórtalo
 data_split <- initial_split(study_data, prop = 0.75, strata = outcome)
 train_data <- training(data_split)
@@ -177,7 +183,8 @@ Hubo `r nrow(study_data)` muestras, de las cuales
 desenlace. El conjunto de desarrollo tuvo `r nrow(train_data)` muestras y el
 de prueba `r nrow(test_data)`.
 
-```{r table1}
+```{r}
+#| label: table1
 # ✏️ elige qué variables mostrar en la Tabla 1 (aquí: solo las 10 características "_mean")
 study_data |>
   select(outcome, ends_with("_mean")) |>
@@ -187,7 +194,8 @@ study_data |>
   modify_caption("**Tabla 1. Características según el desenlace**")
 ```
 
-```{r missing-check}
+```{r}
+#| label: missing-check
 # Número de valores faltantes por variable (solo las que tienen alguno)
 missing_counts <- colSums(is.na(study_data))
 missing_counts[missing_counts > 0]
@@ -195,7 +203,8 @@ missing_counts[missing_counts > 0]
 
 ## Desarrollo de los modelos
 
-```{r model-specs}
+```{r}
+#| label: model-specs
 # ---- Recetas de preprocesamiento -----------------------------------------
 # Para modelos lineales y XGBoost: imputar, crear dummies, quitar columnas constantes, estandarizar
 recipe_norm <- recipe(outcome ~ ., data = train_data) |>
@@ -256,7 +265,8 @@ model_set <- model_set |>
 model_set   # una fila por modelo ("wflow_id")
 ```
 
-```{r tuning}
+```{r}
+#| label: tuning
 # Ajusta todos los modelos con las mismas particiones. Es el paso lento (unos minutos).
 # Un modelo sin nada que ajustar (la logística simple) solo se evalúa con validación cruzada.
 model_results <- workflow_map(
@@ -270,7 +280,10 @@ model_results <- workflow_map(
 )
 ```
 
-```{r cv-ranking, fig.height=4, fig.width=7}
+```{r}
+#| label: cv-ranking
+#| fig-height: 4
+#| fig-width: 7
 # Los nombres de los modelos se dejan en inglés porque el código los usa como identificadores
 model_labels <- c(norm_logistic = "Logistic regression", norm_lasso = "LASSO logistic",
                   basic_rf = "Random forest", norm_xgb = "XGBoost", basic_lgb = "LightGBM")
@@ -286,7 +299,8 @@ autoplot(model_results, rank_metric = "roc_auc", metric = "roc_auc", select_best
 
 ## Rendimiento en el conjunto de prueba reservado
 
-```{r final-fits}
+```{r}
+#| label: final-fits
 # Para cada modelo: toma sus mejores hiperparámetros, reajusta con todos los datos de entrenamiento y evalúa una vez
 final_fits <- map(model_results$wflow_id, function(id) {
   best_params <- model_results |>
@@ -314,7 +328,8 @@ test_results |>
   knitr::kable(caption = "Tabla 3. Rendimiento en el conjunto de prueba, estimación (IC 95% bootstrap)")
 ```
 
-```{r test-preds}
+```{r}
+#| label: test-preds
 test_preds <- imap(final_fits, function(fit, id) {
   collect_predictions(fit) |> mutate(model = model_labels[id])
 }) |>
@@ -322,7 +337,10 @@ test_preds <- imap(final_fits, function(fit, id) {
   mutate(model = factor(model, levels = unname(model_labels)))   # mantiene los modelos en un orden fijo
 ```
 
-```{r roc-plot, fig.height=5, fig.width=6}
+```{r}
+#| label: roc-plot
+#| fig-height: 5
+#| fig-width: 6
 test_preds |>
   group_by(model) |>
   roc_curve(truth = outcome, .pred_Yes) |>
@@ -330,7 +348,10 @@ test_preds |>
   labs(title = "Figura 1. Curvas ROC, conjunto de prueba")
 ```
 
-```{r calibration-plot, fig.height=5, fig.width=9}
+```{r}
+#| label: calibration-plot
+#| fig-height: 5
+#| fig-width: 9
 test_preds |>
   group_by(model) |>
   mutate(risk_group = ntile(.pred_Yes, 5)) |>     # ✏️ usa 10 grupos si tu conjunto de prueba es grande
@@ -348,7 +369,10 @@ test_preds |>
   theme_minimal()
 ```
 
-```{r dca, fig.height=5, fig.width=8}
+```{r}
+#| label: dca
+#| fig-height: 5
+#| fig-width: 8
 thresholds <- tibble(threshold = seq(0.05, 0.80, by = 0.01))
 prevalence <- mean(test_data$outcome == "Yes")
 
@@ -380,7 +404,10 @@ bind_rows(model_curves, treat_all) |>
 La **importancia por permutación** funciona con *cualquier* modelo: se baraja
 un predictor y se mide cuánto cae el AUC en el conjunto de prueba.
 
-```{r permutation-importance, fig.height=6, fig.width=7}
+```{r}
+#| label: permutation-importance
+#| fig-height: 6
+#| fig-width: 7
 best_id <- test_results |>
   filter(.metric == "roc_auc") |>
   slice_max(.estimate, n = 1, with_ties = FALSE) |>
@@ -418,7 +445,8 @@ importance |>
 
 ## Resumen del resultado principal
 
-```{r summary-numbers}
+```{r}
+#| label: summary-numbers
 auc_row <- test_results |>
   filter(.metric == "roc_auc") |>
   slice_max(.estimate, n = 1, with_ties = FALSE)
@@ -451,7 +479,8 @@ sin penalizar.
 
 # Reproducibilidad
 
-```{r session-info}
+```{r}
+#| label: session-info
 sessionInfo()
 ```
 
